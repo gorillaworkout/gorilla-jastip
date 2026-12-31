@@ -3,7 +3,6 @@
 import { plural } from "@/lib/plural"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/contexts/auth-context"
 import { Button } from "@/components/ui/button"
 import { ShieldCheck, Clock, Sparkles, ArrowRight, LogIn } from "lucide-react"
 import Image from "next/image"
@@ -17,7 +16,6 @@ import ProductCatalog from "@/components/product-catalog"
  
 
 export default function HomePage() {
-  const { user, loading } = useAuth()
   const router = useRouter()
   const [carouselApi, setCarouselApi] = useState<CarouselApi | null>(null)
   const autoTimerRef = useRef<NodeJS.Timeout | null>(null)
@@ -25,6 +23,10 @@ export default function HomePage() {
   const brandsTimerRef = useRef<NodeJS.Timeout | null>(null)
   const [trips, setTrips] = useState<DepartureTrip[]>([])
   const [tripsLoading, setTripsLoading] = useState(true)
+  // Halaman dibuat saat build, jadi tahun diisi di browser supaya tidak tertinggal
+  const [year, setYear] = useState<number | null>(null)
+
+  useEffect(() => setYear(new Date().getFullYear()), [])
 
   // Simple autoplay for gallery
   useEffect(() => {
@@ -70,14 +72,6 @@ export default function HomePage() {
     
     loadTrips()
   }, [])
-
-  if (loading) {
-    return (
-      <div className="min-h-[100dvh] grid place-items-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-white"></div>
-      </div>
-    )
-  }
 
   const galleryImages = [
     "/1.webp",
@@ -791,7 +785,7 @@ export default function HomePage() {
           <div className="pt-8 border-t border-slate-800">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="text-slate-400 text-sm">
-                © {new Date().getFullYear()} JastipdiGW. All rights reserved.
+                © {year} JastipdiGW. All rights reserved.
               </div>
               <div className="flex items-center gap-6 text-sm text-slate-400">
                 <a href="/privacy" className="hover:text-blue-400 transition-colors">

@@ -33,16 +33,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [sessionError, setSessionError] = useState("")
   const [chinaAccess, setChinaAccess] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  // Ensure component is mounted on client
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
-    if (!mounted) return
-    
     if (!isFirebaseConfigured || !auth) {
       setLoading(false)
       return
@@ -117,12 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
 
     return () => unsubscribe()
-  }, [mounted])
-
-  // Don't render children until mounted to prevent hydration mismatch
-  if (!mounted) {
-    return null
-  }
+  }, [])
 
   const loginWithGoogle = async () => {
     if (!auth) {

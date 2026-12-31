@@ -53,13 +53,22 @@ export default function JastipersDirectoryPage() {
     })
   }, [jastipers, searchTerm])
 
+  const heading = (
+    <div className="mb-4 sm:mb-6 md:mb-8">
+      <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-2">Jastiper list</h1>
+      <p className="text-slate-300 text-xs sm:text-sm md:text-base">
+        Find and contact one of our verified jastipers
+      </p>
+    </div>
+  )
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
         <PublicHeader />
-        <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
+          {heading}
           <div className="animate-pulse">
-            <div className="h-8 bg-slate-800 rounded w-1/3 mb-8"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="h-48 bg-slate-800 rounded-lg"></div>
@@ -76,12 +85,7 @@ export default function JastipersDirectoryPage() {
       <PublicHeader />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
-        <div className="mb-4 sm:mb-6 md:mb-8">
-          <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-2">Jastiper list</h1>
-          <p className="text-slate-300 text-xs sm:text-sm md:text-base">
-            Find and contact one of our verified jastipers
-          </p>
-        </div>
+        {heading}
 
         <div className="mb-4 sm:mb-6 md:mb-8">
           <div className="relative">

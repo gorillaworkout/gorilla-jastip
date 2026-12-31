@@ -10,9 +10,11 @@ export function PwaRegister() {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return
     if (process.env.NODE_ENV !== "production") return
     let reloading = false
+    // Kunjungan pertama belum punya versi lama, jadi tidak perlu dimuat ulang
+    const hadOldVersion = Boolean(navigator.serviceWorker.controller)
     navigator.serviceWorker.register("/sw.js").catch(() => {})
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloading) return
+      if (reloading || !hadOldVersion) return
       reloading = true
       window.location.reload()
     })

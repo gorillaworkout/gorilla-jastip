@@ -5,7 +5,6 @@ import "./globals.css"
 import { AuthProvider } from "@/contexts/auth-context"
 import { ReduxProvider } from "@/contexts/redux-provider"
 import { Toaster } from "@/components/ui/toaster"
-import { ClientOnly } from "@/components/client-only"
 import { PwaRegister } from "@/components/pwa-register"
 
 const inter = Inter({
@@ -112,13 +111,11 @@ export default function RootLayout({
 	return (
 		<html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
 			<body className="font-sans antialiased" suppressHydrationWarning>
-				<ClientOnly>
-					<ReduxProvider>
-						<AuthProvider>{children}</AuthProvider>
-					</ReduxProvider>
-					<Toaster />
-					<PwaRegister />
-				</ClientOnly>
+				<ReduxProvider>
+					<AuthProvider>{children}</AuthProvider>
+				</ReduxProvider>
+				<Toaster />
+				<PwaRegister />
 			</body>
 		</html>
 	)
