@@ -6,6 +6,7 @@ import {
   updateDoc, 
   deleteDoc, 
   getDocs, 
+  getDocsFromServer,
   getDoc, 
   query, 
   orderBy, 
@@ -120,6 +121,8 @@ export class PeriodsService {
           totalProfit: data.totalProfit || 0,
           averageMargin: data.averageMargin || 0,
           totalUnpaid: data.totalUnpaid || 0,
+          totalCost: data.totalCost || 0,
+          potentialProfit: data.potentialProfit || 0,
           items: data.items || [],
           createdAt: data.createdAt?.toDate() || new Date(),
           updatedAt: data.updatedAt?.toDate() || new Date(),
@@ -159,6 +162,8 @@ export class PeriodsService {
           totalProfit: data.totalProfit || 0,
           averageMargin: data.averageMargin || 0,
           totalUnpaid: data.totalUnpaid || 0,
+          totalCost: data.totalCost || 0,
+          potentialProfit: data.potentialProfit || 0,
           items: data.items || [],
           createdAt: data.createdAt?.toDate() || new Date(),
           updatedAt: data.updatedAt?.toDate() || new Date(),
@@ -355,7 +360,7 @@ export class PeriodsService {
           const exchangeRate = data.exchangeRate !== undefined ? Number.parseFloat(data.exchangeRate) : currentData.exchangeRate
           const sellingPrice = data.sellingPrice !== undefined ? Number.parseFloat(data.sellingPrice) : currentData.sellingPrice
 
-          if (itemPrice && exchangeRate && sellingPrice) {
+          if ([itemPrice, exchangeRate, sellingPrice].every((n) => Number.isFinite(n))) {
             const costInIDR = itemPrice * exchangeRate
             const profit = sellingPrice - costInIDR
             const margin = sellingPrice > 0 ? (profit / sellingPrice) * 100 : 0
@@ -491,7 +496,8 @@ export class PeriodsService {
         collection(db, ITEMS_COLLECTION),
         where("periodId", "==", periodId)
       )
-      const querySnapshot = await getDocs(q)
+      // Cache offline bisa tidak lengkap, dan total yang salah akan ikut tersimpan
+      const querySnapshot = await getDocsFromServer(q)
 
       // Calculate statistics
       let totalProducts = 0
@@ -499,21 +505,25 @@ export class PeriodsService {
       let totalProfit = 0
       let totalCost = 0
       let totalUnpaid = 0
+      let potentialProfit = 0
 
       querySnapshot.forEach((doc) => {
         const data = doc.data()
+        const revenue = Number(data.sellingPrice) || 0
+        const cost = Number(data.costInIDR) || 0
         totalProducts++
-        totalRevenue += Number(data.sellingPrice) || 0
-        totalCost += Number(data.costInIDR) || 0
-        // Only count profit for paid items
+        totalRevenue += revenue
+        totalCost += cost
+        potentialProfit += revenue - cost
+        // totalProfit hanya dari item yang sudah dibayar
         if (data.isPaymentReceived) {
-          totalProfit += Number(data.profit) || 0
+          totalProfit += revenue - cost
         } else {
-          totalUnpaid += Number(data.sellingPrice) || 0
+          totalUnpaid += revenue
         }
       })
 
-      const averageMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0
+      const averageMargin = totalRevenue > 0 ? (potentialProfit / totalRevenue) * 100 : 0
 
       // Update period with new statistics
       const docRef = doc(db, PERIODS_COLLECTION, periodId)
@@ -523,6 +533,8 @@ export class PeriodsService {
         totalProfit,
         averageMargin,
         totalUnpaid,
+        totalCost,
+        potentialProfit,
         updatedAt: serverTimestamp(),
       })
 

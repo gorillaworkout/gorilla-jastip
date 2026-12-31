@@ -4,6 +4,16 @@ import { Period, PeriodItem } from "@/lib/types"
 import { Card, CardContent } from "@/components/ui/card"
 import { Package, Plus, User } from "lucide-react"
 import { CustomerGroup } from "./customer-group"
+import { computePeriodSummary } from "@/lib/period-summary"
+
+function SummaryTile({ label, value, tone, highlight }: { label: string; value: string; tone: string; highlight?: boolean }) {
+  return (
+    <div className={`text-center p-2 rounded-lg border ${highlight ? "bg-emerald-50 border-emerald-200" : "bg-white"}`}>
+      <div className={`text-xs sm:text-sm font-bold break-words ${tone}`}>{value}</div>
+      <div className="text-xs text-gray-600">{label}</div>
+    </div>
+  )
+}
 
 interface PeriodBodyProps {
   period: Period
@@ -30,26 +40,31 @@ export function PeriodBody({
   onRefreshPeriods,
   onOptimisticCustomerPayment,
 }: PeriodBodyProps) {
+  const summary = computePeriodSummary(period.items, period.totalExpenses || 0)
+
   return (
     <Card className="shadow-md">
-      <div className="p-3 bg-gray-50 border-b">
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <div className="text-center p-2 bg-white rounded-lg border">
-            <div className="text-sm sm:text-base font-bold text-blue-600">{period.totalProducts}</div>
-            <div className="text-xs text-gray-600">Total Item</div>
-          </div>
-          <div className="text-center p-2 bg-white rounded-lg border">
-            <div className="text-xs sm:text-sm font-bold text-green-600 break-words">{formatCurrency(period.totalRevenue)}</div>
-            <div className="text-xs text-gray-600">Revenue</div>
-          </div>
-          <div className="text-center p-2 bg-white rounded-lg border">
-            <div className="text-xs sm:text-sm font-bold text-blue-600 break-words">{formatCurrency(period.totalProfit)}</div>
-            <div className="text-xs text-gray-600">Profit</div>
-          </div>
-          <div className="text-center p-2 bg-white rounded-lg border">
-            <div className="text-xs sm:text-sm font-bold text-amber-600 break-words">{formatCurrency(period.totalUnpaid || 0)}</div>
-            <div className="text-xs text-gray-600">Belum Dibayar</div>
-          </div>
+      <div className="p-3 bg-gray-50 border-b space-y-2 sm:space-y-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <SummaryTile label="Total Item" value={String(summary.totalItems)} tone="text-blue-600" />
+          <SummaryTile label="Modal (Harga Beli)" value={formatCurrency(summary.totalCost)} tone="text-gray-800" />
+          <SummaryTile label="Penjualan (Harga Jual)" value={formatCurrency(summary.totalRevenue)} tone="text-green-600" />
+          <SummaryTile
+            label={`Untung Kotor · margin ${summary.margin.toFixed(1)}%`}
+            value={formatCurrency(summary.grossProfit)}
+            tone={summary.grossProfit >= 0 ? "text-emerald-600" : "text-red-600"}
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <SummaryTile label="Untung Sudah Dibayar" value={formatCurrency(summary.paidProfit)} tone="text-blue-600" />
+          <SummaryTile label="Belum Dibayar" value={formatCurrency(summary.totalUnpaid)} tone="text-amber-600" />
+          <SummaryTile label="Pengeluaran Trip" value={formatCurrency(summary.totalExpenses)} tone="text-red-600" />
+          <SummaryTile
+            label="Untung Bersih"
+            value={formatCurrency(summary.netProfit)}
+            tone={summary.netProfit >= 0 ? "text-emerald-700" : "text-red-700"}
+            highlight
+          />
         </div>
       </div>
 

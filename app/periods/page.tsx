@@ -6,6 +6,7 @@ import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { PeriodsService } from "@/lib/periods-service"
+import { ExpensesService } from "@/lib/expenses-service"
 import { Period, CreatePeriodData, PeriodItem } from "@/lib/types"
 import { auth } from "@/lib/firebase"
 import { EditItemModal } from "@/components/periods/edit-item-modal"
@@ -61,8 +62,14 @@ function PeriodsContent() {
       const periodsData = await PeriodsService.getPeriodsWithRefreshedStats()
       let periodsWithItems = await Promise.all(
         periodsData.map(async (period) => {
-          const items = await PeriodsService.getPeriodItems(period.id)
-          return { ...period, items }
+          const [items, totalExpenses] = await Promise.all([
+            PeriodsService.getPeriodItems(period.id),
+            ExpensesService.getTotalExpensesByPeriod(period.id).catch((err) => {
+              console.error("Gagal ambil pengeluaran periode:", err)
+              return 0
+            }),
+          ])
+          return { ...period, items, totalExpenses }
         })
       )
       // Sort periods primarily by startDate ascending (earliest first).
@@ -340,6 +347,11 @@ function PeriodsContent() {
             <AddCustomerModal
               periodId={selectedPeriod.id}
               periodName={selectedPeriod.name}
+              defaultExchangeRate={
+                selectedPeriod.items.length > 0
+                  ? String([...selectedPeriod.items].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0].exchangeRate)
+                  : ""
+              }
               isOpen={isAddCustomerOpen}
               onClose={() => {
                 setIsAddCustomerOpen(false)

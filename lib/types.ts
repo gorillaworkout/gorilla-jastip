@@ -24,6 +24,9 @@ export interface Period {
   totalProfit: number
   averageMargin: number // kept for backward compat but not used for display
   totalUnpaid: number // total revenue of unpaid items
+  totalCost?: number // total modal (harga beli IDR) semua item
+  potentialProfit?: number // untung semua item, lunas maupun belum
+  totalExpenses?: number // total pengeluaran trip (IDR), diisi di client
   items: PeriodItem[]
   createdAt: Date
   updatedAt: Date

@@ -17,16 +17,17 @@ interface AddCustomerModalProps {
   onClose: () => void
   onSuccess: () => void
   editingCustomerName?: string | null // Untuk menambah barang ke customer yang sudah ada
+  defaultExchangeRate?: string // Kurs terakhir di periode ini, untuk isi otomatis
 }
 
-export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSuccess, editingCustomerName }: AddCustomerModalProps) {
+export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSuccess, editingCustomerName, defaultExchangeRate = "" }: AddCustomerModalProps) {
   const [formData, setFormData] = useState<CreateCustomerData>({
     customerName: "",
     items: [
       {
         itemName: "",
         itemPrice: "",
-        exchangeRate: "",
+        exchangeRate: defaultExchangeRate,
         sellingPrice: "",
         notes: "",
         isPaymentReceived: false
@@ -53,6 +54,15 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
     return value.replace(/\D/g, '')
   }
 
+  // Isi kurs otomatis saat modal dibuka, kalau field kurs masih kosong
+  useEffect(() => {
+    if (!isOpen || !defaultExchangeRate) return
+    setFormData(prev => ({
+      ...prev,
+      items: prev.items.map(item => item.exchangeRate ? item : { ...item, exchangeRate: defaultExchangeRate })
+    }))
+  }, [isOpen, defaultExchangeRate])
+
   // Set customer name when editing existing customer
   useEffect(() => {
     if (editingCustomerName) {
@@ -71,7 +81,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
         {
           itemName: "",
           itemPrice: "",
-          exchangeRate: "",
+          exchangeRate: prev.items[prev.items.length - 1]?.exchangeRate || defaultExchangeRate,
           sellingPrice: "",
           notes: "",
           isPaymentReceived: allPaid
@@ -150,7 +160,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
         {
           itemName: "",
           itemPrice: "",
-          exchangeRate: "",
+          exchangeRate: defaultExchangeRate,
           sellingPrice: "",
           notes: "",
           isPaymentReceived: false
