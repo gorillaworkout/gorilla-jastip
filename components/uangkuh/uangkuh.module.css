@@ -1,0 +1,167 @@
+/* Dipasang juga di dialog dan menu, karena keduanya dirender di luar halaman. */
+.theme {
+  --background: 228 62% 11%;
+  --foreground: 225 100% 96%;
+  --card: 228 55% 15%;
+  --card-foreground: 225 100% 96%;
+  --popover: 228 52% 17%;
+  --popover-foreground: 225 100% 96%;
+  --primary: 192 100% 67%;
+  --primary-foreground: 228 70% 10%;
+  --secondary: 228 48% 21%;
+  --secondary-foreground: 225 100% 96%;
+  --muted: 228 48% 21%;
+  --muted-foreground: 226 45% 76%;
+  --accent: 228 48% 23%;
+  --accent-foreground: 225 100% 96%;
+  --border: 228 40% 27%;
+  --input: 228 36% 40%;
+  --ring: 192 100% 67%;
+  --in: #57dcff;
+  --out: #ff6f9c;
+  --move: #a99bff;
+  --raised: #131d4d;
+  --on-bright: #080f2b;
+  --note-100: #ff5f7e;
+  --note-50: #4f9dff;
+  --note-20: #35d39a;
+  --note-10: #a98bff;
+  --note-5: #f0a35e;
+  --note-2: #9fb0d8;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  color-scheme: dark;
+  font-family: var(--font-uangkuh), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.display {
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.theme [data-slot="select-trigger"] {
+  height: 2.75rem;
+}
+
+.theme [data-slot="select-value"] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme [class*="text-red-600"] {
+  color: var(--out);
+}
+
+.theme [class*="text-red-600"]:hover {
+  background-color: hsl(var(--accent));
+}
+
+.rolling {
+  display: inline-flex;
+  line-height: 1.2;
+  white-space: pre;
+}
+
+/* Lebarnya mengikuti angka yang tampil, karena huruf ini tidak punya angka selebar sama */
+.digit {
+  position: relative;
+  height: 1.2em;
+  overflow: hidden;
+}
+
+.current {
+  visibility: hidden;
+}
+
+.reel {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  transition: transform 700ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.pill {
+  position: absolute;
+  inset-block: 0.25rem;
+  left: 0.25rem;
+  width: calc((100% - 0.5rem) / 3);
+  border-radius: 0.25rem;
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    background-color 260ms;
+}
+
+.note {
+  --note: var(--in);
+  position: relative;
+  height: 3rem;
+  border: 1px solid var(--note);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--note) 20%, transparent);
+  font-weight: 600;
+  transition:
+    background-color 120ms,
+    transform 120ms;
+}
+
+.note:hover {
+  background: color-mix(in srgb, var(--note) 32%, transparent);
+}
+
+.note:active {
+  background: color-mix(in srgb, var(--note) 60%, transparent);
+  transform: scale(0.95);
+}
+
+.added {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  color: var(--note);
+  pointer-events: none;
+  animation: added 600ms ease-out forwards;
+}
+
+@keyframes added {
+  to {
+    opacity: 0;
+    transform: translateY(-2.5rem);
+  }
+}
+
+.bar {
+  display: block;
+  height: 0.375rem;
+  min-width: 1px;
+  border-radius: 1px;
+  transform-origin: left;
+  transition: width 500ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  animation: grow 700ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel,
+  .pill,
+  .note,
+  .bar {
+    animation: none;
+    transition: none;
+  }
+
+  .added {
+    display: none;
+  }
+}

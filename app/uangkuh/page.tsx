@@ -1,24 +1,32 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore"
-import { ArrowDownLeft, ArrowUpRight, Bot, Copy, Pencil, Plus, Trash2, Upload, WalletCards, X, ArrowLeftRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react"
 import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ToastAction } from "@/components/ui/toast"
+import { CategoryDialog } from "@/components/uangkuh/category-dialog"
+import { MoneyFlow, type FlowPulse } from "@/components/uangkuh/money-flow"
+import { MonthHistory, type MonthTotals } from "@/components/uangkuh/month-history"
+import { RollingMoney } from "@/components/uangkuh/rolling-money"
+import { WALLETS, digits, formatMonth, localToday, money, shiftMonth, type Category, type Kind, type Transaction, type TransactionInput } from "@/components/uangkuh/shared"
+import { uangkuhTheme } from "@/components/uangkuh/theme"
+import { TransactionDialog } from "@/components/uangkuh/transaction-dialog"
+import styles from "@/components/uangkuh/uangkuh.module.css"
 import { useAuth } from "@/contexts/auth-context"
+import { useToast } from "@/hooks/use-toast"
 import { db } from "@/lib/firebase"
 
-type Kind = "income" | "expense" | "transfer"
-type Transaction = { id: string; kind: Kind; amount: number; date: string; category: string; note: string; wallet?: string; walletTo?: string }
-type Category = { id: string; name: string; group: string }
-type Draft = { kind: Kind; amount: number; date: string; category: string; note: string; confidence?: number; wallet?: string; walletTo?: string }
+type Draft = TransactionInput & { confidence?: number }
+
+const TRANSACTION_LIMIT = 500
 
 const DEFAULT_CATEGORIES = [
   ["Keluarga", "Keluarga"], ["Kendaraan", "Kendaraan"], ["Makan", "Makan"],
@@ -55,10 +63,6 @@ const guessCategory = (note: string, knownNames: string[], kasLatihanReady: bool
   return "Lainnya"
 }
 
-const WALLETS = ["BCA", "Jenius", "Tunai", "E-Wallet"] as const
-
-const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value)
-const digits = (value: string) => value.replace(/\D/g, "")
 // Parser CSV kecil tanpa dependensi (mendukung field ber-tanda kutip,
 // koma, dan baris baru di dalam kutip), supaya file hasil olahan Muse
 // bisa diimpor langsung dari perangkat pengguna.
@@ -107,24 +111,28 @@ const parseCsvDate = (raw: string): string => {
   }
   return value
 }
-// Tanggal lokal (WIB) — toISOString() memakai UTC sehingga input lewat
-// tengah malam WIB default-nya mundur sehari.
-const localToday = () => {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+const sumOf = (items: Transaction[], kind: Kind) => items.reduce((sum, t) => (t.kind === kind ? sum + t.amount : sum), 0)
+
+const byCategory = (items: Transaction[], kind: Kind) => {
+  const map = new Map<string, number>()
+  for (const t of items) if (t.kind === kind) map.set(t.category, (map.get(t.category) || 0) + t.amount)
+  return [...map.entries()].sort((a, b) => b[1] - a[1])
+}
+
+const walletLabel = (t: Transaction) =>
+  t.kind === "transfer" ? (t.wallet || t.walletTo ? `${t.wallet || "?"} ke ${t.walletTo || "?"}` : "Transfer") : t.wallet || ""
+
+const dayLabel = (date: string, withYear: boolean) => {
+  const d = new Date(`${date}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", ...(withYear && { year: "numeric" }) })
 }
 
 function UangkuhContent() {
   const { firebaseUser } = useAuth()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [categories, setCategories] = useState<Category[]>([])
-  const [kind, setKind] = useState<Kind>("expense")
-  const [amount, setAmount] = useState("")
-  const [category, setCategory] = useState("Keluarga")
-  const [date, setDate] = useState(localToday)
-  const [note, setNote] = useState("")
-  const [newCategory, setNewCategory] = useState("")
-  const [newGroup, setNewGroup] = useState("Lainnya")
+  const { toast } = useToast()
+  const [category, setCategory] = useState("Makan")
   const [saving, setSaving] = useState(false)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [draftSource, setDraftSource] = useState<"ai" | "csv">("ai")
@@ -133,24 +141,19 @@ function UangkuhContent() {
   const [extractError, setExtractError] = useState("")
   const [importWarnings, setImportWarnings] = useState<string[]>([])
   const [skippedCount, setSkippedCount] = useState(0)
-  const [formError, setFormError] = useState("")
   const [monthFilter, setMonthFilter] = useState(() => localToday().slice(0, 7))
-  const [editing, setEditing] = useState<Transaction | null>(null)
-  const [editKind, setEditKind] = useState<Kind>("expense")
-  const [editAmount, setEditAmount] = useState("")
-  const [editCategory, setEditCategory] = useState("Lainnya")
-  const [editDate, setEditDate] = useState("")
-  const [editNote, setEditNote] = useState("")
-  const [wallet, setWallet] = useState("")
-  const [walletTo, setWalletTo] = useState("")
-  const [editWallet, setEditWallet] = useState("")
-  const [editWalletTo, setEditWalletTo] = useState("")
+  const [form, setForm] = useState<{ editing: Transaction | null } | null>(null)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [allMonths, setAllMonths] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [pulse, setPulse] = useState<FlowPulse | null>(null)
+  const aiInput = useRef<HTMLInputElement>(null)
+  const csvInput = useRef<HTMLInputElement>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterCategory, setFilterCategory] = useState("Semua")
   const [filterWallet, setFilterWallet] = useState("Semua")
   const [listLimit, setListLimit] = useState(50)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [lastDeleted, setLastDeleted] = useState<Omit<Transaction, "id">[] | null>(null)
 
   const extractFile = async (file: File) => {
     setExtracting(true); setExtractError(""); setImportWarnings([]); setSkippedCount(0); setCsvErrors([])
@@ -212,6 +215,9 @@ function UangkuhContent() {
       }
       setSkippedCount(skipped)
       setDrafts([])
+    } catch (error) {
+      console.error("Uangkuh draft save failed:", error)
+      toast({ title: "Draf gagal disimpan", description: "Cek koneksi lalu coba lagi.", variant: "destructive" })
     } finally { setSaving(false) }
   }
 
@@ -219,11 +225,18 @@ function UangkuhContent() {
     if (confirm("Hapus draft ini?")) setDrafts((items) => items.filter((_, i) => i !== index))
   }
 
+  // Notifikasi dan menu samping di HP dirender di luar halaman ini, jadi temanya dipasang di body
+  useEffect(() => {
+    const classes = uangkuhTheme.split(" ")
+    document.body.classList.add(...classes)
+    return () => document.body.classList.remove(...classes)
+  }, [])
+
   useEffect(() => {
     if (!firebaseUser || !db) return
     const transactionRef = collection(db, "financeUsers", firebaseUser.uid, "transactions")
     const categoryRef = collection(db, "financeUsers", firebaseUser.uid, "categories")
-    const unsubscribeTransactions = onSnapshot(query(transactionRef, orderBy("date", "desc"), limit(500)), (snapshot) => {
+    const unsubscribeTransactions = onSnapshot(query(transactionRef, orderBy("date", "desc"), limit(TRANSACTION_LIMIT)), (snapshot) => {
       setTransactions(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Transaction)))
     }, (error) => {
       console.error("Uangkuh transaction listener failed:", error)
@@ -237,52 +250,45 @@ function UangkuhContent() {
         if (!merged.some((m) => m.name.toLowerCase() === item.name.toLowerCase())) merged.push(item)
       }
       setCategories(merged)
-      if (!merged.some((item) => item.name === category)) setCategory(merged[0]?.name || "Lainnya")
     })
     return () => { unsubscribeTransactions(); unsubscribeCategories() }
   }, [firebaseUser])
 
-  const totals = useMemo(() => transactions.reduce((sum, item) => sum + (item.kind === "income" ? item.amount : item.kind === "expense" ? -item.amount : 0), 0), [transactions])
-  // Rekap per bulan: transaksi impor bulanan (BCA/Jenius) kini punya
-  // ringkasan bulanannya sendiri, bukan cuma total seumur hidup.
   const monthTransactions = useMemo(() => transactions.filter((t) => t.date.startsWith(monthFilter)), [transactions, monthFilter])
-  const monthTotal = useMemo(() => monthTransactions.reduce((sum, item) => sum + (item.kind === "income" ? item.amount : item.kind === "expense" ? -item.amount : 0), 0), [monthTransactions])
-  const monthByCategory = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const t of monthTransactions) {
-      if (t.kind === "transfer") continue
-      map.set(t.category, (map.get(t.category) || 0) + (t.kind === "income" ? t.amount : -t.amount))
-    }
-    return [...map.entries()].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-  }, [monthTransactions])
-  const monthTransferTotal = useMemo(() => monthTransactions.filter((t) => t.kind === "transfer").reduce((sum, item) => sum + item.amount, 0), [monthTransactions])
+  const monthOut = sumOf(monthTransactions, "expense")
+  const monthIn = sumOf(monthTransactions, "income")
+  const monthTransfer = sumOf(monthTransactions, "transfer")
+  const spending = useMemo(() => byCategory(monthTransactions, "expense"), [monthTransactions])
+  const earning = useMemo(() => byCategory(monthTransactions, "income"), [monthTransactions])
+  const balance = sumOf(transactions, "income") - sumOf(transactions, "expense")
+  const reachedLimit = transactions.length >= TRANSACTION_LIMIT
   const visibleTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return transactions.filter((t) => {
+    return (allMonths ? transactions : monthTransactions).filter((t) => {
       if (q && !(t.note.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))) return false
       if (filterCategory !== "Semua" && t.category !== filterCategory) return false
       if (filterWallet === "Tanpa dompet" && (t.wallet || t.walletTo)) return false
       if (filterWallet !== "Semua" && filterWallet !== "Tanpa dompet" && t.wallet !== filterWallet && t.walletTo !== filterWallet) return false
       return true
     })
-  }, [transactions, searchQuery, filterCategory, filterWallet])
-  const trend = useMemo(() => {
-    const months: { key: string; label: string; income: number; expense: number }[] = []
-    const now = new Date()
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-      months.push({ key, label: d.toLocaleDateString("id-ID", { month: "short" }), income: 0, expense: 0 })
+  }, [transactions, monthTransactions, allMonths, searchQuery, filterCategory, filterWallet])
+  const days = useMemo(() => {
+    const groups: { date: string; items: Transaction[] }[] = []
+    for (const t of visibleTransactions.slice(0, listLimit)) {
+      const last = groups[groups.length - 1]
+      if (last?.date === t.date) last.items.push(t)
+      else groups.push({ date: t.date, items: [t] })
     }
-    for (const t of transactions) {
-      const m = months.find((x) => x.key === t.date.slice(0, 7))
-      if (!m) continue
-      if (t.kind === "income") m.income += t.amount
-      else if (t.kind === "expense") m.expense += t.amount
-    }
-    return months
+    return groups
+  }, [visibleTransactions, listLimit])
+  const history = useMemo<MonthTotals[]>(() => {
+    const current = localToday().slice(0, 7)
+    return Array.from({ length: 6 }, (_, i) => {
+      const key = shiftMonth(current, -i)
+      const items = transactions.filter((t) => t.date.startsWith(key))
+      return { key, income: sumOf(items, "income"), expense: sumOf(items, "expense") }
+    })
   }, [transactions])
-  const trendMax = Math.max(1, ...trend.flatMap((m) => [m.income, m.expense]))
   const categoryOptions = categories.length ? categories : DEFAULT_CATEGORIES.map(([name, group], index) => ({ id: String(index), name, group }))
 
   const importCsvFile = async (file: File) => {
@@ -354,106 +360,305 @@ function UangkuhContent() {
     URL.revokeObjectURL(url)
   }
 
-  const duplicate = async (item: Transaction) => {
-    if (!firebaseUser || !db) return
-    const { id: _dupId, ...rest } = item
-    await addDoc(collection(db, "financeUsers", firebaseUser.uid, "transactions"), { ...rest, date: localToday(), source: "duplicate", createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const reportFailure = (title: string) => (error: unknown) => {
+    console.error(title, error)
+    toast({ title, description: "Perubahan ditolak server dan dibatalkan.", variant: "destructive" })
   }
 
-  const removeSelected = async () => {
-    if (!firebaseUser || !db || !selectedIds.length) return
-    if (!confirm(`Hapus ${selectedIds.length} transaksi terpilih?`)) return
-    const items = transactions.filter((t) => selectedIds.includes(t.id))
+  // Penyimpanan tidak ditunggu: Firestore langsung menampilkan perubahannya,
+  // dan saat offline promise-nya baru selesai setelah online lagi.
+  const saveTransaction = (input: TransactionInput) => {
+    if (!firebaseUser || !db || !form) return
+    const ref = collection(db, "financeUsers", firebaseUser.uid, "transactions")
+    const write = form.editing
+      ? updateDoc(doc(ref, form.editing.id), { ...input, updatedAt: serverTimestamp() })
+      : addDoc(ref, { ...input, source: "manual", createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+    write.catch(reportFailure("Transaksi gagal disimpan"))
+    if (!form.editing && input.kind === "expense") {
+      setCategory(input.category)
+      setPulse((current) => ({ id: (current?.id ?? 0) + 1, category: input.category }))
+    }
+    setMonthFilter(input.date.slice(0, 7))
+    setForm(null)
+    toast({ title: form.editing ? "Perubahan disimpan" : "Transaksi disimpan" })
+  }
+
+  const duplicate = (item: Transaction) => {
+    if (!firebaseUser || !db) return
+    const { id: _dupId, ...rest } = item
+    addDoc(collection(db, "financeUsers", firebaseUser.uid, "transactions"), { ...rest, date: localToday(), source: "duplicate", createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+      .catch(reportFailure("Transaksi gagal dicatat"))
+    setMonthFilter(localToday().slice(0, 7))
+    setForm(null)
+    toast({ title: "Dicatat lagi untuk hari ini" })
+  }
+
+  const restore = (items: Transaction[]) => {
+    if (!firebaseUser || !db) return
+    const batch = writeBatch(db)
+    const ref = collection(db, "financeUsers", firebaseUser.uid, "transactions")
+    for (const { id, ...rest } of items) batch.set(doc(ref, id), { ...rest, updatedAt: serverTimestamp() })
+    batch.commit().catch(reportFailure("Transaksi gagal dikembalikan"))
+  }
+
+  const deleteItems = (items: Transaction[]) => {
+    if (!firebaseUser || !db) return
     const batch = writeBatch(db)
     for (const item of items) batch.delete(doc(db, "financeUsers", firebaseUser.uid, "transactions", item.id))
-    await batch.commit()
-    setLastDeleted(items.map((item) => {
-      const { id: _bulkId, ...rest } = item
-      return rest
-    }))
+    batch.commit().catch(reportFailure("Transaksi gagal dihapus"))
+    toast({
+      title: `${items.length} transaksi dihapus`,
+      action: <ToastAction altText="Urungkan penghapusan" onClick={() => restore(items)}>Urungkan</ToastAction>,
+    })
+  }
+
+  const remove = (item: Transaction) => {
+    if (!confirm("Hapus transaksi ini?")) return
+    deleteItems([item])
+    setForm(null)
+  }
+
+  const stopSelecting = () => {
+    setSelecting(false)
     setSelectedIds([])
   }
 
-  const undoDelete = async () => {
-    if (!firebaseUser || !db || !lastDeleted) return
-    const batch = writeBatch(db)
-    const ref = collection(db, "financeUsers", firebaseUser.uid, "transactions")
-    for (const item of lastDeleted) batch.set(doc(ref), { ...item, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
-    await batch.commit()
-    setLastDeleted(null)
+  // Hanya yang sedang terlihat, supaya tidak ada yang terhapus diam-diam di balik filter
+  const selectedItems = visibleTransactions.filter((t) => selectedIds.includes(t.id))
+
+  const removeSelected = () => {
+    if (!selectedItems.length || !confirm(`Hapus ${selectedItems.length} transaksi terpilih?`)) return
+    deleteItems(selectedItems)
+    stopSelecting()
   }
 
-  const save = async () => {
-    if (!firebaseUser || !db || !amount || Number(amount) <= 0) {
-      setFormError("Nominal harus lebih dari 0.")
-      return
-    }
-    setFormError("")
-    setSaving(true)
-    try {
-      await addDoc(collection(db, "financeUsers", firebaseUser.uid, "transactions"), { kind, amount: Number(amount), category, date, note: note.trim(), wallet, walletTo: kind === "transfer" ? walletTo : "", source: "manual", createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
-      setAmount(""); setNote(""); setWallet(""); setWalletTo("")
-    } finally { setSaving(false) }
+  const isDefaultCategory = (item: Category) => DEFAULT_CATEGORIES.some(([name]) => name === item.name)
+
+  const addCategory = (name: string, group: string) => {
+    if (!firebaseUser || !db) return
+    addDoc(collection(db, "financeUsers", firebaseUser.uid, "categories"), { name, group, createdAt: serverTimestamp() })
+      .catch(reportFailure("Kategori gagal ditambahkan"))
   }
 
-  const startEdit = (item: Transaction) => {
-    setEditing(item)
-    setEditKind(item.kind); setEditAmount(String(item.amount)); setEditCategory(item.category); setEditDate(item.date); setEditNote(item.note); setEditWallet(item.wallet || ""); setEditWalletTo(item.walletTo || "")
-  }
-
-  const saveEdit = async () => {
-    if (!firebaseUser || !db || !editing || !editAmount || Number(editAmount) <= 0) return
-    setSaving(true)
-    try {
-      await updateDoc(doc(db, "financeUsers", firebaseUser.uid, "transactions", editing.id), { kind: editKind, amount: Number(editAmount), category: editCategory, date: editDate, note: editNote.trim(), wallet: editWallet, walletTo: editKind === "transfer" ? editWalletTo : "", updatedAt: serverTimestamp() })
-      setEditing(null)
-    } finally { setSaving(false) }
-  }
-
-  const addCategory = async () => {
-    const name = newCategory.trim()
-    if (!firebaseUser || !db || !name || categoryOptions.some((item) => item.name.toLowerCase() === name.toLowerCase())) return
-    const ref = await addDoc(collection(db, "financeUsers", firebaseUser.uid, "categories"), { name, group: newGroup.trim() || "Lainnya", createdAt: serverTimestamp() })
-    setCategory(name); setNewCategory(""); setCategories((items) => [...items, { id: ref.id, name, group: newGroup.trim() || "Lainnya" }])
-  }
-
-  const removeCategory = async (item: Category) => {
-    if (!firebaseUser || !db || DEFAULT_CATEGORIES.some(([name]) => name === item.name)) return
+  const removeCategory = (item: Category) => {
+    if (!firebaseUser || !db || isDefaultCategory(item)) return
     if (!confirm(`Hapus kategori ${item.name}?`)) return
-    await deleteDoc(doc(db, "financeUsers", firebaseUser.uid, "categories", item.id))
+    deleteDoc(doc(db, "financeUsers", firebaseUser.uid, "categories", item.id)).catch(reportFailure("Kategori gagal dihapus"))
     if (category === item.name) setCategory("Lainnya")
   }
 
-  const remove = async (id: string) => {
-    if (!firebaseUser || !db) return
-    const item = transactions.find((t) => t.id === id)
-    if (!item) return
-    if (!confirm("Hapus transaksi ini?")) return
-    const { id: _removedId, ...rest } = item
-    await deleteDoc(doc(db, "financeUsers", firebaseUser.uid, "transactions", id))
-    setSelectedIds((ids) => ids.filter((x) => x !== id))
-    setLastDeleted([rest])
+  const toggleCategory = (name: string) => setFilterCategory((current) => (current === name ? "Semua" : name))
+  const filtering = filterCategory !== "Semua" || filterWallet !== "Semua" || searchQuery !== ""
+  const clearFilters = () => {
+    setSearchQuery("")
+    setFilterCategory("Semua")
+    setFilterWallet("Semua")
   }
 
-  return <div className="flex min-h-[100dvh] bg-[#f7f8f4] text-[#183b36]"><Sidebar /><main className="min-w-0 flex-1 overflow-auto"><MobileHeader title="Uangkuh" /><div className="mx-auto max-w-6xl space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold tracking-wide text-[#4f9d69]">UANGKUH</p><h1 className="text-3xl font-bold tracking-tight">Biar uang nggak bikin mumet.</h1><p className="mt-1 text-sm text-[#55736c]">Catat, pahami, tenang.</p></div><div className="flex flex-wrap gap-2"><label className="inline-flex cursor-pointer items-center rounded-md bg-[#183b36] px-4 py-2 text-sm font-medium text-white hover:bg-[#24574e]"> <Bot className="mr-2 h-4 w-4" /> {extracting ? "Membaca…" : "Import dengan AI"}<input className="hidden" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={extracting} onChange={(e) => { const file = e.target.files?.[0]; if (file) void extractFile(file); e.currentTarget.value = "" }} /></label><label className="inline-flex cursor-pointer items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-[#183b36] ring-1 ring-inset ring-[#183b36] hover:bg-[#edf5ef]" title="Format: tanggal,jenis,nominal,kategori,catatan"> <Upload className="mr-2 h-4 w-4" /> Import CSV<input className="hidden" type="file" accept=".csv,text/csv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importCsvFile(file); e.currentTarget.value = "" }} /></label></div></header>
-    {extractError && <div className="rounded-xl border border-[#f0c5bb] bg-[#fff4f1] p-4 text-sm text-[#9d4938]">{extractError}</div>}
-    {importWarnings.length > 0 && <div className="rounded-xl border border-[#e8d9a8] bg-[#fffbe8] p-4 text-sm text-[#7a5b12]">{importWarnings.map((w, i) => <p key={i}>{w}</p>)}</div>}
-    {csvErrors.length > 0 && <div className="rounded-xl border border-[#f0c5bb] bg-[#fff4f1] p-4 text-sm text-[#9d4938]"><p className="font-semibold">Beberapa baris CSV dilewati:</p>{csvErrors.slice(0, 20).map((w, i) => <p key={i}>{w}</p>)}{csvErrors.length > 20 && <p>…dan {csvErrors.length - 20} baris lainnya.</p>}</div>}
-    {skippedCount > 0 && <div className="rounded-xl border border-[#dce9df] bg-[#edf5ef] p-4 text-sm text-[#315f50]">{skippedCount} transaksi duplikat dilewati (sudah pernah diimpor).</div>}
-    {drafts.length > 0 && <Card className="border-[#d8d0fa] bg-[#fbfaff] shadow-sm"><CardHeader className="space-y-1 pb-3"><CardTitle className="text-lg">Draft dari {draftSource === "csv" ? "CSV" : "AI"}</CardTitle><p className="text-sm font-normal text-[#6f64a8]">{draftSource === "csv" ? "Periksa nominal dan detail sebelum disimpan. Format: tanggal,jenis,nominal,kategori,catatan." : "Periksa nominal dan detail sebelum disimpan."}</p></CardHeader><CardContent className="space-y-3">{drafts.map((item, index) => <div key={`${item.date}-${index}`} className="rounded-xl border border-[#e4e1f2] bg-white p-3 shadow-sm"><div className="grid gap-3 md:grid-cols-[minmax(130px,0.8fr)_minmax(150px,1fr)_130px_minmax(150px,1fr)_minmax(180px,1.5fr)_40px] md:items-end"><div><Label className="text-xs text-[#55736c]">Jenis</Label><Select value={item.kind} onValueChange={(value) => updateDraft(index, "kind", value)}><SelectTrigger className="mt-1 w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="expense">Pengeluaran</SelectItem><SelectItem value="income">Pemasukan</SelectItem><SelectItem value="transfer">Transfer</SelectItem></SelectContent></Select></div><div><Label className="text-xs text-[#55736c]">Nominal</Label><Input className="mt-1 w-full font-semibold" inputMode="numeric" value={money(item.amount)} onChange={(e) => updateDraft(index, "amount", e.target.value)} /></div><div><Label className="text-xs text-[#55736c]">Tanggal</Label><Input className="mt-1 w-full" type="date" value={item.date} onChange={(e) => updateDraft(index, "date", e.target.value)} /></div><div><Label className="text-xs text-[#55736c]">Kategori</Label><Select value={item.category} onValueChange={(value) => updateDraft(index, "category", value)}><SelectTrigger className="mt-1 w-full"><SelectValue /></SelectTrigger><SelectContent>{categoryOptions.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></div><div><Label className="text-xs text-[#55736c]">Catatan</Label><Input className="mt-1 w-full" value={item.note} onChange={(e) => updateDraft(index, "note", e.target.value)} placeholder="Merchant atau catatan" /></div><Button className="mt-1 shrink-0" variant="ghost" size="icon" aria-label="Hapus draft" onClick={() => clearDraft(index)}><X className="h-4 w-4" /></Button></div>{draftSource !== "csv" && <p className="mt-2 text-xs text-[#6f64a8]">Keyakinan AI: {Math.round((item.confidence ?? 0.5) * 100)}%</p>}</div>)}<Button onClick={saveDrafts} disabled={saving} className="w-full bg-[#183b36] hover:bg-[#24574e] sm:w-auto">{saving ? "Menyimpan…" : `Simpan ${drafts.length} transaksi`}</Button></CardContent></Card>}
-    <Card className="border-0 bg-[#183b36] text-white shadow-lg"><CardContent className="p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-[#b8d8c6]">Total bulan ini</p><p className="mt-2 text-4xl font-bold">{money(monthTotal)}</p></div><div><Label className="text-xs text-[#b8d8c6]">Bulan</Label><Input className="mt-1 bg-white text-[#183b36]" type="month" value={monthFilter} onChange={(e) => e.target.value && setMonthFilter(e.target.value)} /></div></div><p className="mt-2 text-sm text-[#b8d8c6]">Total seumur hidup: {money(totals)} · {monthTransactions.length} transaksi di bulan ini · Transfer bulan ini: {money(monthTransferTotal)} · Data pribadi · tersimpan di Firebase</p>{monthByCategory.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{monthByCategory.map(([name, value]) => <button key={name} onClick={() => { setFilterCategory(filterCategory === name ? "Semua" : name); document.getElementById("daftar-transaksi")?.scrollIntoView({ behavior: "smooth" }) }} className={`rounded-full px-3 py-1 text-xs ${filterCategory === name ? "bg-white text-[#183b36]" : "bg-[#24574e]"}`}>{name}: {money(value)}</button>)}</div>}</CardContent></Card>
-    <Card className="border-[#dce9df] bg-white"><CardHeader><CardTitle className="text-lg">Tren 6 bulan terakhir</CardTitle></CardHeader><CardContent><div className="flex items-end gap-3 sm:gap-4">{trend.map((m) => <div key={m.key} className="flex flex-1 flex-col items-center gap-2"><div className="flex h-32 w-full items-end justify-center gap-1"><div className="w-full max-w-6 rounded-t bg-[#4f9d69]" style={{ height: `${(m.income / trendMax) * 100}%` }} title={`Pemasukan ${m.label}: ${money(m.income)}`} /><div className="w-full max-w-6 rounded-t bg-[#d86b52]" style={{ height: `${(m.expense / trendMax) * 100}%` }} title={`Pengeluaran ${m.label}: ${money(m.expense)}`} /></div><span className="text-xs text-[#55736c]">{m.label}</span></div>)}</div><p className="mt-3 text-xs text-[#77918a]"><span className="text-[#4f9d69]">■</span> Pemasukan · <span className="text-[#d86b52]">■</span> Pengeluaran · Transfer tidak dihitung.</p></CardContent></Card>
-    <div className="grid gap-5 lg:grid-cols-[360px_1fr]"><Card className="border-[#dce9df] bg-white"><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Plus className="h-5 w-5 text-[#4f9d69]" /> Catat transaksi</CardTitle></CardHeader><CardContent className="space-y-4">
-      <div className="grid grid-cols-3 gap-2"><Button variant={kind === "expense" ? "default" : "outline"} onClick={() => setKind("expense")} className={kind === "expense" ? "bg-[#d86b52] hover:bg-[#bd5943]" : ""}><ArrowDownLeft className="mr-2 h-4 w-4" />Keluar</Button><Button variant={kind === "income" ? "default" : "outline"} onClick={() => setKind("income")} className={kind === "income" ? "bg-[#4f9d69] hover:bg-[#3c8154]" : ""}><ArrowUpRight className="mr-2 h-4 w-4" />Masuk</Button><Button variant={kind === "transfer" ? "default" : "outline"} onClick={() => setKind("transfer")} className={kind === "transfer" ? "bg-[#55736c] hover:bg-[#425a55]" : ""}><ArrowLeftRight className="mr-2 h-4 w-4" />Transfer</Button></div>
-      <div><Label>Nominal (Rupiah)</Label><Input className="mt-1 text-lg" inputMode="numeric" value={amount ? money(Number(amount)) : ""} onChange={(e) => setAmount(digits(e.target.value))} placeholder="Rp25.000" /></div>
-      <div><div className="flex items-center justify-between"><Label>Kategori</Label><span className="text-xs text-[#77918a]">{categoryOptions.length} kategori</span></div><Select value={category} onValueChange={setCategory}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{categoryOptions.map((item) => <SelectItem key={item.id} value={item.name}>{item.name} · {item.group}</SelectItem>)}</SelectContent></Select></div>
-      <div><Label>Dompet</Label><Select value={wallet || "none"} onValueChange={(v) => setWallet(v === "none" ? "" : v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Tanpa dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent></Select></div>{kind === "transfer" && <div><Label>Ke dompet</Label><Select value={walletTo || "none"} onValueChange={(v) => setWalletTo(v === "none" ? "" : v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Tanpa dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent></Select></div>}<div><Label>Tanggal</Label><Input className="mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div><div><Label>Catatan</Label><Textarea className="mt-1" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Contoh: makan siang" rows={3} /></div><Button className="w-full bg-[#183b36] hover:bg-[#24574e]" onClick={save} disabled={saving || !amount}>{saving ? "Menyimpan…" : "Simpan transaksi"}</Button>{formError && <p className="text-sm text-[#9d4938]">{formError}</p>}
-    </CardContent></Card>
-    <div className="space-y-5"><Card className="border-[#dce9df] bg-white"><CardHeader><CardTitle className="flex items-center gap-2"><WalletCards className="h-5 w-5 text-[#4f9d69]" /> Kelola kategori</CardTitle></CardHeader><CardContent className="space-y-3"><div className="grid gap-2 sm:grid-cols-[1fr_160px_auto]"><Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nama kategori baru" /><Input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="Grup" /><Button onClick={addCategory} className="bg-[#183b36] hover:bg-[#24574e]"><Plus className="mr-1 h-4 w-4" />Tambah</Button></div><div className="flex flex-wrap gap-2">{categoryOptions.map((item) => <span key={item.id} className="inline-flex items-center gap-1 rounded-full bg-[#edf5ef] px-3 py-1 text-xs text-[#315f50]">{item.name}{!DEFAULT_CATEGORIES.some(([name]) => name === item.name) && <button aria-label={`Hapus ${item.name}`} onClick={() => removeCategory(item)}><X className="h-3 w-3" /></button>}</span>)}</div><p className="text-xs text-[#77918a]">Kategori bawaan tidak dihapus. Kategori tambahan bisa dihapus.</p></CardContent></Card>
-    {editing && <Card className="border-[#d8d0fa] bg-[#fbfaff]"><CardHeader><CardTitle className="text-lg">Edit transaksi</CardTitle></CardHeader><CardContent className="space-y-3"><div className="grid gap-3 md:grid-cols-2"><div><Label>Jenis</Label><Select value={editKind} onValueChange={(v) => setEditKind(v as Kind)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="expense">Pengeluaran</SelectItem><SelectItem value="income">Pemasukan</SelectItem><SelectItem value="transfer">Transfer</SelectItem></SelectContent></Select></div><div><Label>Nominal (Rupiah)</Label><Input className="mt-1" inputMode="numeric" value={editAmount ? money(Number(editAmount)) : ""} onChange={(e) => setEditAmount(digits(e.target.value))} /></div><div><Label>Kategori</Label><Select value={editCategory} onValueChange={setEditCategory}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{categoryOptions.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></div><div><Label>Tanggal</Label><Input className="mt-1" type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} /></div><div><Label>Dompet</Label><Select value={editWallet || "none"} onValueChange={(v) => setEditWallet(v === "none" ? "" : v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Tanpa dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent></Select></div>{editKind === "transfer" && <div><Label>Ke dompet</Label><Select value={editWalletTo || "none"} onValueChange={(v) => setEditWalletTo(v === "none" ? "" : v)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Tanpa dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent></Select></div>}</div><div><Label>Catatan</Label><Textarea className="mt-1" value={editNote} onChange={(e) => setEditNote(e.target.value)} rows={2} /></div><div className="flex gap-2"><Button onClick={saveEdit} disabled={saving} className="bg-[#183b36] hover:bg-[#24574e]">{saving ? "Menyimpan…" : "Simpan perubahan"}</Button><Button variant="outline" onClick={() => setEditing(null)}>Batal</Button></div></CardContent></Card>}
-    <Card id="daftar-transaksi" className="border-[#dce9df] bg-white"><CardHeader><CardTitle className="flex items-center gap-2"><WalletCards className="h-5 w-5 text-[#4f9d69]" /> Transaksi</CardTitle></CardHeader><CardContent><div className="space-y-3"><div className="grid gap-2 sm:grid-cols-[1fr_160px_140px]"><Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari catatan atau kategori…" /><Select value={filterCategory} onValueChange={setFilterCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Semua">Semua kategori</SelectItem>{categoryOptions.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select><Select value={filterWallet} onValueChange={setFilterWallet}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Semua">Semua dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}<SelectItem value="Tanpa dompet">Tanpa dompet</SelectItem></SelectContent></Select></div><div className="flex flex-wrap items-center gap-2"><span className="text-xs text-[#77918a]">{visibleTransactions.length} transaksi</span>{(filterCategory !== "Semua" || filterWallet !== "Semua" || searchQuery) && <Button variant="ghost" size="sm" onClick={() => { setSearchQuery(""); setFilterCategory("Semua"); setFilterWallet("Semua") }}>Hapus filter</Button>}<span className="flex-1" /><Button variant="outline" size="sm" onClick={exportCsv}>Export CSV</Button>{selectedIds.length > 0 && <Button variant="outline" size="sm" className="text-[#9d4938]" onClick={removeSelected}>Hapus {selectedIds.length} terpilih</Button>}</div>{lastDeleted && <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#edf5ef] p-3 text-sm text-[#315f50]"><span>{lastDeleted.length} transaksi dihapus.</span><Button size="sm" onClick={undoDelete}>Urungkan</Button><Button variant="ghost" size="sm" onClick={() => setLastDeleted(null)}>Tutup</Button></div>}{visibleTransactions.length === 0 ? <div className="rounded-xl bg-[#f7f8f4] p-8 text-center text-sm text-[#55736c]">Tidak ada transaksi yang cocok.</div> : <div className="divide-y">{visibleTransactions.slice(0, listLimit).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 flex-1 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#183b36]" checked={selectedIds.includes(item.id)} onChange={(e) => setSelectedIds((ids) => e.target.checked ? [...ids, item.id] : ids.filter((x) => x !== item.id))} aria-label="Pilih transaksi" /><div className="min-w-0"><p className="truncate font-medium">{item.note || item.category}</p><p className="text-xs text-[#77918a]">{item.date} · {item.category}{item.kind === "transfer" ? (item.wallet || item.walletTo ? ` · ${item.wallet || "?"} → ${item.walletTo || "?"}` : "") : (item.wallet ? ` · ${item.wallet}` : "")}</p></div></div><div className="flex shrink-0 items-center gap-1"><span className={item.kind === "income" ? "font-semibold text-[#4f9d69]" : item.kind === "expense" ? "font-semibold text-[#d86b52]" : "font-semibold text-[#55736c]"}>{item.kind === "income" ? "+" : item.kind === "expense" ? "-" : ""}{money(item.amount)}</span><Button variant="ghost" size="icon" aria-label="Duplikat transaksi" onClick={() => void duplicate(item)}><Copy className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label="Edit transaksi" onClick={() => startEdit(item)}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label="Hapus transaksi" onClick={() => void remove(item.id)}><Trash2 className="h-4 w-4 text-[#d86b52]" /></Button></div></div>)}</div>}{visibleTransactions.length > listLimit && <Button variant="outline" className="w-full" onClick={() => setListLimit((n) => n + 50)}>Muat lebih banyak ({visibleTransactions.length - listLimit} lagi)</Button>}</div></CardContent></Card></div></div>
-  </div></main></div>
+  return (
+    <div className={`${uangkuhTheme} flex h-[100dvh]`}>
+      <Sidebar />
+      <main className="relative min-w-0 flex-1 overflow-auto pb-28 md:pb-12">
+        <MobileHeader title="Uangkuh" />
+        <input ref={aiInput} className="hidden" type="file" aria-label="Impor foto atau PDF" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => { const file = e.target.files?.[0]; if (file) void extractFile(file); e.currentTarget.value = "" }} />
+        <input ref={csvInput} className="hidden" type="file" aria-label="Impor CSV" accept=".csv,text/csv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void importCsvFile(file); e.currentTarget.value = "" }} />
+
+        {/* Hasil impor di paling atas, karena harus diperiksa sebelum tersimpan */}
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          <div className="space-y-3 py-4 empty:hidden" aria-live="polite">
+            {extractError && <Notice tone="error" onClose={() => setExtractError("")}>{extractError}</Notice>}
+            {importWarnings.length > 0 && <Notice onClose={() => setImportWarnings([])}>{importWarnings.map((w, i) => <p key={i}>{w}</p>)}</Notice>}
+            {csvErrors.length > 0 && (
+              <Notice tone="error" onClose={() => setCsvErrors([])}>
+                <p className="font-semibold">Baris CSV yang dilewati</p>
+                {csvErrors.slice(0, 20).map((w, i) => <p key={i}>{w}</p>)}
+                {csvErrors.length > 20 && <p>Masih ada {csvErrors.length - 20} baris lain.</p>}
+              </Notice>
+            )}
+            {skippedCount > 0 && <Notice onClose={() => setSkippedCount(0)}>{skippedCount} transaksi dilewati karena sudah pernah diimpor.</Notice>}
+          </div>
+
+          {drafts.length > 0 && (
+            <section aria-labelledby="draf" className="pb-8 pt-4">
+              <h2 id="draf" className="text-lg font-semibold">Periksa {drafts.length} transaksi dari {draftSource === "csv" ? "CSV" : "file"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Belum tersimpan. Betulkan yang salah, lalu simpan.</p>
+              <ul className="mt-3 divide-y">
+                {drafts.map((item, index) => (
+                  <li key={index} className="grid grid-cols-2 gap-2 py-3 lg:grid-cols-[8.5rem_9rem_9.5rem_11rem_1fr_auto]">
+                    <Select value={item.kind} onValueChange={(value) => updateDraft(index, "kind", value)}>
+                      <SelectTrigger className="h-11 w-full" aria-label="Jenis"><SelectValue /></SelectTrigger>
+                      <SelectContent className={uangkuhTheme}><SelectItem value="expense">Keluar</SelectItem><SelectItem value="income">Masuk</SelectItem><SelectItem value="transfer">Transfer</SelectItem></SelectContent>
+                    </Select>
+                    <Input className="h-11 font-semibold" aria-label="Nominal" inputMode="numeric" value={money(item.amount)} onChange={(e) => updateDraft(index, "amount", e.target.value)} />
+                    <Input className="h-11" aria-label="Tanggal" type="date" value={item.date} onChange={(e) => updateDraft(index, "date", e.target.value)} />
+                    <Select value={item.category} onValueChange={(value) => updateDraft(index, "category", value)}>
+                      <SelectTrigger className="h-11 w-full" aria-label="Kategori"><SelectValue /></SelectTrigger>
+                      <SelectContent className={uangkuhTheme}>{categoryOptions.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <div className="col-span-2 flex gap-2 lg:contents">
+                      <div className="min-w-0 flex-1">
+                        <Input className="h-11" aria-label="Catatan" value={item.note} onChange={(e) => updateDraft(index, "note", e.target.value)} placeholder="Toko atau catatan" />
+                        {draftSource === "ai" && (item.confidence ?? 0.5) < 0.7 && <p className="mt-1 text-sm text-[color:var(--out)]">AI kurang yakin, cek lagi.</p>}
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Hapus draf" onClick={() => clearDraft(index)}><X className="h-4 w-4" /></Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Button onClick={saveDrafts} disabled={saving} className="mt-3 h-12 w-full px-6 sm:w-auto">{saving ? "Menyimpan…" : `Simpan ${drafts.length} transaksi`}</Button>
+            </section>
+          )}
+        </div>
+
+        <div className="border-b">
+          <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-8 sm:pt-8">
+            <div className="flex items-center justify-between gap-2">
+              <div className="-ml-3 flex items-center">
+                <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Bulan sebelumnya" onClick={() => setMonthFilter((m) => shiftMonth(m, -1))}><ChevronLeft className="h-5 w-5" /></Button>
+                <span aria-live="polite" className="min-w-[8.5rem] text-center font-semibold">{formatMonth(monthFilter)}</span>
+                <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Bulan berikutnya" onClick={() => setMonthFilter((m) => shiftMonth(m, 1))}><ChevronRight className="h-5 w-5" /></Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-11 px-3" disabled={extracting}>
+                      {extracting ? "Membaca file…" : <><MoreHorizontal className="h-5 w-5" /><span className="sr-only sm:not-sr-only">Impor dan lainnya</span></>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className={`${uangkuhTheme} w-64`}>
+                    <DropdownMenuItem className="min-h-11" onSelect={() => aiInput.current?.click()}>Impor foto atau PDF mutasi</DropdownMenuItem>
+                    <DropdownMenuItem className="min-h-11" onSelect={() => csvInput.current?.click()}>Impor file CSV</DropdownMenuItem>
+                    <DropdownMenuItem className="min-h-11" disabled={!visibleTransactions.length} onSelect={exportCsv}>Ekspor {visibleTransactions.length} transaksi ke CSV</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="min-h-11" onSelect={() => setCategoriesOpen(true)}>Atur kategori</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button className="hidden h-11 px-5 md:inline-flex" onClick={() => setForm({ editing: null })}>Catat transaksi</Button>
+              </div>
+            </div>
+
+            <h1 className={`${styles.display} mt-6 text-[1.75rem] leading-[1.2] sm:text-[3rem]`}>
+              {monthOut === 0 && monthIn === 0 ? (
+                <>Belum ada uang masuk atau keluar di {formatMonth(monthFilter, { month: "long" })}.</>
+              ) : (
+                <>
+                  <span className="block"><span className="text-[color:var(--in)]"><RollingMoney value={monthIn} /></span> masuk,</span>
+                  <span className="block"><span className="text-[color:var(--out)]"><RollingMoney value={monthOut} /></span> keluar.</span>
+                </>
+              )}
+            </h1>
+            <p className="mt-3 max-w-prose text-muted-foreground">
+              {monthIn >= monthOut ? "Sisa" : "Kurang"} bulan ini <strong className="font-semibold text-foreground">{money(Math.abs(monthIn - monthOut))}</strong>.
+              {monthTransfer > 0 && <> Transfer antar dompet {money(monthTransfer)}.</>}{" "}
+              {reachedLimit ? `Saldo dari ${TRANSACTION_LIMIT} transaksi terbaru` : "Saldo dari semua catatan"} {money(balance)}.
+            </p>
+
+            {spending.length > 0 && (
+              <section aria-labelledby="ke-mana" className="mt-8">
+                <h2 id="ke-mana" className="mb-3 text-lg font-semibold">Uangnya mengalir ke mana</h2>
+                <MoneyFlow items={spending} selected={filterCategory} pulse={pulse} onSelect={toggleCategory} />
+              </section>
+            )}
+            {earning.length > 0 && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Masuk dari{" "}
+                {earning.map(([name, amount], i) => (
+                  <span key={name}>
+                    {i > 0 && ", "}
+                    <button type="button" aria-pressed={filterCategory === name} onClick={() => toggleCategory(name)} className="rounded font-semibold text-[color:var(--in)] underline-offset-4 hover:underline aria-pressed:underline">{name} {money(amount)}</button>
+                  </span>
+                ))}
+                .
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
+            <section aria-labelledby="daftar" className="min-w-0">
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+                <h2 id="daftar" className="text-lg font-semibold">{allMonths ? "Transaksi semua bulan" : `Transaksi ${formatMonth(monthFilter, { month: "long" })}`}</h2>
+                {selecting ? (
+                  <div className="flex gap-1">
+                    <Button variant="ghost" className="h-11 text-[color:var(--out)]" disabled={!selectedItems.length} onClick={removeSelected}>Hapus {selectedItems.length}</Button>
+                    <Button variant="ghost" className="h-11" onClick={stopSelecting}>Selesai</Button>
+                  </div>
+                ) : (
+                  visibleTransactions.length > 0 && <Button variant="ghost" className="-mr-4 h-11" onClick={() => setSelecting(true)}>Pilih</Button>
+                )}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_11rem_10rem]">
+                <Input type="search" aria-label="Cari transaksi" className="col-span-2 h-11 sm:col-span-1" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari catatan atau kategori" />
+                <Select value={filterCategory} onValueChange={setFilterCategory}>
+                  <SelectTrigger className="h-11 w-full" aria-label="Filter kategori"><SelectValue /></SelectTrigger>
+                  <SelectContent className={uangkuhTheme}><SelectItem value="Semua">Semua kategori</SelectItem>{[...new Set([...categoryOptions.map((c) => c.name), ...transactions.map((t) => t.category)])].filter(Boolean).map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select value={filterWallet} onValueChange={setFilterWallet}>
+                  <SelectTrigger className="h-11 w-full" aria-label="Filter dompet"><SelectValue /></SelectTrigger>
+                  <SelectContent className={uangkuhTheme}><SelectItem value="Semua">Semua dompet</SelectItem>{WALLETS.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}<SelectItem value="Tanpa dompet">Tanpa dompet</SelectItem></SelectContent>
+                </Select>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-6">
+                <Label className="flex min-h-11 items-center gap-2 font-normal"><input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={allMonths} onChange={(e) => setAllMonths(e.target.checked)} />Tampilkan semua bulan</Label>
+                {filtering && <button type="button" className="min-h-11 rounded text-sm font-medium underline underline-offset-4" onClick={clearFilters}>Hapus filter</button>}
+              </div>
+
+              {days.length === 0 ? (
+                <p className="py-10 text-muted-foreground">{filtering ? "Tidak ada transaksi yang cocok dengan filter ini." : "Belum ada transaksi. Catat satu, atau impor mutasi bank dari menu di atas."}</p>
+              ) : (
+                days.map((day) => (
+                  <div key={day.date} className="mt-5">
+                    <h3 className="border-b pb-2 text-sm text-muted-foreground">{dayLabel(day.date, allMonths)}</h3>
+                    <ul>
+                      {day.items.map((item) => {
+                        const detail = [item.kind !== "transfer" && item.note ? item.category : "", walletLabel(item)].filter(Boolean).join(", ")
+                        const checked = selectedIds.includes(item.id)
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              aria-pressed={selecting ? checked : undefined}
+                              onClick={() => selecting ? setSelectedIds((ids) => checked ? ids.filter((id) => id !== item.id) : [...ids, item.id]) : setForm({ editing: item })}
+                              className={`-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded px-2 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring ${selecting && checked ? "bg-accent" : ""}`}
+                            >
+                              {selecting && <span aria-hidden className={`h-5 w-5 shrink-0 rounded-sm border-2 ${checked ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))]" : "border-input"}`} />}
+                              <span className="min-w-0 flex-1">
+                                <span className="line-clamp-2 break-words font-medium">{item.note || (item.kind === "transfer" ? "Transfer" : item.category)}</span>
+                                {detail && <span className="block truncate text-sm text-muted-foreground">{detail}</span>}
+                              </span>
+                              <span className={`shrink-0 font-semibold ${item.kind === "income" ? "text-[color:var(--in)]" : item.kind === "transfer" ? "text-[color:var(--move)]" : ""}`}>{item.kind === "income" ? "+" : ""}{money(item.amount)}</span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))
+              )}
+              {visibleTransactions.length > listLimit && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setListLimit((n) => n + 50)}>Tampilkan {Math.min(50, visibleTransactions.length - listLimit)} lagi</Button>}
+              {reachedLimit && <p className="mt-4 text-sm text-muted-foreground">Halaman ini memuat {TRANSACTION_LIMIT} transaksi terbaru, jadi bulan yang lebih lama bisa tidak lengkap.</p>}
+            </section>
+            <MonthHistory months={history} selected={monthFilter} onSelect={setMonthFilter} />
+          </div>
+        </div>
+
+        <Button className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 right-4 z-10 h-14 text-base shadow-lg md:hidden" onClick={() => setForm({ editing: null })}><Plus className="h-5 w-5" />Catat transaksi</Button>
+
+        {form && <TransactionDialog editing={form.editing} defaultCategory={category} categories={categoryOptions} onClose={() => setForm(null)} onSave={saveTransaction} onDuplicate={duplicate} onDelete={remove} />}
+        {categoriesOpen && <CategoryDialog categories={categoryOptions} isDefault={isDefaultCategory} onAdd={addCategory} onRemove={removeCategory} onClose={() => setCategoriesOpen(false)} />}
+      </main>
+    </div>
+  )
+}
+
+function Notice({ tone = "info", onClose, children }: { tone?: "info" | "error"; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className={`flex items-start gap-3 border-l-4 bg-[var(--raised)] py-1 pl-4 pr-1 text-sm ${tone === "error" ? "border-[color:var(--out)]" : "border-[color:var(--in)]"}`}>
+      <div className="min-w-0 flex-1 break-words py-2.5">{children}</div>
+      <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Tutup pemberitahuan" onClick={onClose}><X className="h-4 w-4" /></Button>
+    </div>
+  )
 }
 
 export default function UangkuhPage() { return <AdminGuard><UangkuhContent /></AdminGuard> }
