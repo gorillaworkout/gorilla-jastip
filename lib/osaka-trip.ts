@@ -70,3 +70,14 @@ export function useCountdown(targetISO: string): CountdownParts {
   }, [])
   return getCountdownParts(targetISO, now)
 }
+
+export function isTripOver(returnDate: string, now: Date): boolean {
+  return now.getTime() >= new Date(returnDate + "T00:00:00+07:00").getTime() + 24 * 60 * 60 * 1000
+}
+
+// Halaman dibuat saat build, jadi tanggal baru dicek di browser supaya trip lama tidak sempat tampil
+export function useFeaturedTripVisible(): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => setVisible(!isTripOver(OSAKA_TRIP.returnDate, new Date())), [])
+  return visible
+}

@@ -8,13 +8,17 @@ import {
   HANDCARRY_RATES,
   calculateDurationDays,
   useCountdown,
+  useFeaturedTripVisible,
   waLink,
 } from "@/lib/osaka-trip"
 
 export default function OsakaTripCard({ variant = "dark" }: { variant?: "dark" | "light" }) {
+  const visible = useFeaturedTripVisible()
   const countdown = useCountdown(OSAKA_TRIP.departureTargetISO)
   const duration = calculateDurationDays(OSAKA_TRIP.departureDate, OSAKA_TRIP.returnDate)
   const dark = variant === "dark"
+
+  if (!visible) return null
 
   return (
     <div

@@ -2,14 +2,17 @@
 
 import { Plane, Calendar, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { OSAKA_TRIP, useCountdown, waLink } from "@/lib/osaka-trip"
+import { OSAKA_TRIP, useCountdown, useFeaturedTripVisible, waLink } from "@/lib/osaka-trip"
 
 function pad(n: number): string {
   return n.toString().padStart(2, "0")
 }
 
 export default function OsakaTripBanner() {
+  const visible = useFeaturedTripVisible()
   const countdown = useCountdown(OSAKA_TRIP.departureTargetISO)
+
+  if (!visible) return null
 
   return (
     <section className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 pt-6">

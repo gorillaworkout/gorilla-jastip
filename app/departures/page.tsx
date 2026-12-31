@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { TripsService, type DepartureTrip, type CreateTripData, type UpdateTripData } from "@/lib/trips-service"
 import OsakaTripCard from "@/components/osaka-trip-card"
+import { useFeaturedTripVisible } from "@/lib/osaka-trip"
 
 const initialFormData: CreateTripData = {
   title: "",
@@ -32,6 +33,7 @@ const initialFormData: CreateTripData = {
 function DeparturesContent() {
   const [trips, setTrips] = useState<DepartureTrip[]>([])
   const [loading, setLoading] = useState(true)
+  const featuredTripVisible = useFeaturedTripVisible()
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [editingTrip, setEditingTrip] = useState<DepartureTrip | null>(null)
@@ -208,13 +210,15 @@ function DeparturesContent() {
               <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-foreground font-serif">Departures</h1>
               <p className="text-muted-foreground text-xs sm:text-sm md:text-base">Manage your departure schedule and trips</p>
             </div>
-            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
-              <p className="text-sm font-semibold text-foreground">Featured trip shown on the homepage</p>
-              <p className="mt-1 text-sm text-muted-foreground">The Osaka trip below is fixed on the homepage and on this page. It is not in the Firestore list below, so add it with the Add trip button if you want to manage it from the database.</p>
-              <div className="mt-4">
-                <OsakaTripCard variant="light" />
+            {featuredTripVisible && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                <p className="text-sm font-semibold text-foreground">Featured trip shown on the homepage</p>
+                <p className="mt-1 text-sm text-muted-foreground">The Osaka trip below is fixed on the homepage and on this page. It is not in the Firestore list below, so add it with the Add trip button if you want to manage it from the database.</p>
+                <div className="mt-4">
+                  <OsakaTripCard variant="light" />
+                </div>
               </div>
-            </div>
+            )}
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
               <DialogTrigger asChild>
                 <Button className="w-full sm:w-auto mobile-button">
