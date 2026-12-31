@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const userData = userDoc.data() as Omit<User, "id">
             // Admin UI is unusable without a server session (middleware would loop to /login).
             if (userData.role === "admin" && !sessionResponse.ok) {
-              setSessionError("Sesi admin gagal dibuat di server. Coba login ulang atau hubungi pengelola.")
+              setSessionError("The server could not create the admin session. Log in again or contact the administrator.")
               setUser({ id: firebaseUser.uid, ...userData, role: "user" })
               setChinaAccess(await getCinaAccess(firebaseUser.email || ""))
             } else {
@@ -157,17 +157,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       // Handle specific Firebase Auth errors
       if (error.code === 'auth/popup-closed-by-user') {
-        throw new Error("Login dibatalkan oleh user. Silakan coba lagi.")
+        throw new Error("Login was cancelled. Try again.")
       } else if (error.code === 'auth/popup-blocked') {
-        throw new Error("Popup diblokir oleh browser. Izinkan popup untuk domain ini.")
+        throw new Error("The browser blocked the popup. Allow popups for this site.")
       } else if (error.code === 'auth/unauthorized-domain') {
-        throw new Error("Domain tidak diizinkan. Hubungi administrator.")
+        throw new Error("This domain is not allowed. Contact the administrator.")
       } else if (error.code === 'auth/network-request-failed') {
-        throw new Error("Gagal koneksi jaringan. Periksa koneksi internet Anda.")
+        throw new Error("Network connection failed. Check your internet connection.")
       } else if (error.code === 'auth/operation-not-allowed') {
-        throw new Error("Google login tidak diizinkan. Hubungi administrator.")
+        throw new Error("Google login is not allowed. Contact the administrator.")
       } else {
-        throw new Error(`Gagal login dengan Google: ${error.message}`)
+        throw new Error(`Google login failed: ${error.message}`)
       }
     }
   }

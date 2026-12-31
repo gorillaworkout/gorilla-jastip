@@ -6,25 +6,25 @@ const INCOMES_COLLECTION = "incomes"
 
 export class IncomesService {
   private static checkAuth() {
-    if (!auth?.currentUser) throw new Error("User tidak terautentikasi. Silakan login.")
+    if (!auth?.currentUser) throw new Error("You are not logged in. Log in first.")
     return auth.currentUser
   }
 
   private static async checkOwner(id: string, currentUserId: string) {
     if (!db) throw new Error("Firestore database not initialized")
     const snap = await getDoc(doc(db, INCOMES_COLLECTION, id))
-    if (!snap.exists()) throw new Error("Pemasukan tidak ditemukan.")
+    if (!snap.exists()) throw new Error("Income not found.")
     const owner = (snap.data() as any).createdBy
-    if (owner && owner !== currentUserId) throw new Error("Hanya pemilik yang boleh mengubah pemasukan ini.")
+    if (owner && owner !== currentUserId) throw new Error("Only the owner can change this income.")
   }
 
   static async addIncome(data: CreateIncomeData): Promise<string> {
     const currentUser = this.checkAuth()
     if (!db) throw new Error("Firestore database not initialized")
-    if (!data.periodId) throw new Error("Periode wajib diisi.")
-    if (!data.customerName?.trim()) throw new Error("Nama customer wajib diisi.")
+    if (!data.periodId) throw new Error("Period is required.")
+    if (!data.customerName?.trim()) throw new Error("Customer name is required.")
     const incomeAmount = typeof data.incomeAmount === "number" ? data.incomeAmount : Number.parseFloat(String(data.incomeAmount))
-    if (!Number.isFinite(incomeAmount) || incomeAmount <= 0) throw new Error("Nominal pemasukan harus angka lebih dari 0.")
+    if (!Number.isFinite(incomeAmount) || incomeAmount <= 0) throw new Error("Income amount must be a number greater than 0.")
 
     const payload = {
       periodId: data.periodId,
@@ -50,12 +50,12 @@ export class IncomesService {
     const updateData: any = { updatedAt: serverTimestamp() }
     if (data.date !== undefined) updateData.date = new Date(data.date)
     if (data.customerName !== undefined) {
-      if (!data.customerName.trim()) throw new Error("Nama customer wajib diisi.")
+      if (!data.customerName.trim()) throw new Error("Customer name is required.")
       updateData.customerName = data.customerName
     }
     if (data.incomeAmount !== undefined) {
       const incomeAmount = typeof data.incomeAmount === "number" ? data.incomeAmount : Number.parseFloat(String(data.incomeAmount))
-      if (!Number.isFinite(incomeAmount) || incomeAmount <= 0) throw new Error("Nominal pemasukan harus angka lebih dari 0.")
+      if (!Number.isFinite(incomeAmount) || incomeAmount <= 0) throw new Error("Income amount must be a number greater than 0.")
       updateData.incomeAmount = incomeAmount
     }
     if (data.notes !== undefined) updateData.notes = data.notes

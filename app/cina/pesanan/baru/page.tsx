@@ -50,7 +50,7 @@ export default function CinaPesananBaruPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!customerName.trim() || !productName.trim()) {
-      setError("Nama pelanggan dan nama produk wajib diisi.");
+      setError("Customer name and product name are required.");
       return;
     }
     setSaving(true);
@@ -75,8 +75,8 @@ export default function CinaPesananBaruPage() {
       });
       router.push(`/cina/pesanan/${created.id}`);
     } catch (cause) {
-      console.error("Gagal membuat pesanan Cina", cause);
-      setError("Gagal menyimpan pesanan. Periksa koneksi lalu coba lagi.");
+      console.error("Could not create the China order", cause);
+      setError("Could not save the order. Check your connection and try again.");
       setSaving(false);
     }
   }
@@ -84,23 +84,23 @@ export default function CinaPesananBaruPage() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <h1 className="text-base font-bold">Pesanan Baru</h1>
+        <h1 className="text-base font-bold">New order</h1>
         <p className="text-xs text-muted-foreground">
-          Pilih status awal pesanan. Kalau pelanggan langsung pesan dan bayar, pilih Dibayar (step 4).
+          Choose the starting status. If the customer orders and pays right away, choose Paid (step 4).
         </p>
       </div>
 
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      <Field label="Nama pelanggan *">
+      <Field label="Customer name *">
         <Input
           value={customerName}
           onChange={(e) => setCustomerName(e.target.value)}
-          placeholder="Nama pelanggan"
+          placeholder="Customer name"
           className="h-11"
         />
       </Field>
-      <Field label="WhatsApp pelanggan">
+      <Field label="Customer WhatsApp">
         <Input
           value={customerWa}
           onChange={(e) => setCustomerWa(e.target.value)}
@@ -109,15 +109,15 @@ export default function CinaPesananBaruPage() {
           className="h-11"
         />
       </Field>
-      <Field label="Nama produk *">
+      <Field label="Product name *">
         <Input
           value={productName}
           onChange={(e) => setProductName(e.target.value)}
-          placeholder="Nama produk dari website Cina"
+          placeholder="Product name from the Chinese website"
           className="h-11"
         />
       </Field>
-      <Field label="Link produk">
+      <Field label="Product link">
         <Input
           value={productLink}
           onChange={(e) => setProductLink(e.target.value)}
@@ -127,7 +127,7 @@ export default function CinaPesananBaruPage() {
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Jumlah">
+        <Field label="Quantity">
           <Input
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
@@ -135,71 +135,71 @@ export default function CinaPesananBaruPage() {
             className="h-11"
           />
         </Field>
-        <Field label="Harga jual (Rp)" hint="Harga ke pelanggan, per barang">
+        <Field label="Selling price (Rp)" hint="What the customer pays, per item">
           <Input
             value={hargaJual}
             onChange={(e) => setHargaJual(e.target.value)}
             inputMode="numeric"
-            placeholder="Opsional"
+            placeholder="Optional"
             className="h-11"
           />
         </Field>
       </div>
-      <Field label="Estimasi harga beli (Rp)" hint="Perkiraan harga beli dari Cina, per barang">
+      <Field label="Estimated buying price (Rp)" hint="Expected buying price in China, per item">
         <Input
           value={estimateIdr}
           onChange={(e) => setEstimateIdr(e.target.value)}
           inputMode="numeric"
-          placeholder="Opsional"
+          placeholder="Optional"
           className="h-11"
         />
       </Field>
-      <p className="pt-1 text-sm font-bold">Biaya dan ongkir (opsional, bisa diisi belakangan)</p>
-      <Field label="Biaya forwarder (Rp)" hint="Ongkir Cina ke Indonesia, total per pesanan">
+      <p className="pt-1 text-sm font-bold">Fees and shipping (optional, can be filled in later)</p>
+      <Field label="Forwarder fee (Rp)" hint="Shipping from China to Indonesia, total per order">
         <Input
           value={biayaForwarder}
           onChange={(e) => setBiayaForwarder(e.target.value)}
           inputMode="numeric"
-          placeholder="Opsional"
+          placeholder="Optional"
           className="h-11"
         />
       </Field>
-      <Field label="Biaya JNE (Rp)" hint="Ongkir domestik, total per pesanan">
+      <Field label="JNE fee (Rp)" hint="Domestic shipping, total per order">
         <Input
           value={biayaJne}
           onChange={(e) => setBiayaJne(e.target.value)}
           inputMode="numeric"
-          placeholder="Opsional"
+          placeholder="Optional"
           className="h-11"
         />
       </Field>
-      <Field label="Biaya tak terduga (Rp)" hint="Biaya lain di luar perkiraan, total per pesanan">
+      <Field label="Unexpected costs (Rp)" hint="Other costs you did not expect, total per order">
         <Input
           value={biayaTakTerduga}
           onChange={(e) => setBiayaTakTerduga(e.target.value)}
           inputMode="numeric"
-          placeholder="Opsional"
+          placeholder="Optional"
           className="h-11"
         />
       </Field>
-      <Field label="Spesifikasi">
+      <Field label="Specifications">
         <Textarea
           value={specs}
           onChange={(e) => setSpecs(e.target.value)}
-          placeholder="Warna, ukuran, varian, dll."
+          placeholder="Colour, size, variant, etc."
           rows={3}
         />
       </Field>
-      <Field label="Catatan">
+      <Field label="Notes">
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Catatan internal tim"
+          placeholder="Internal team notes"
           rows={3}
         />
       </Field>
 
-      <Field label="Status awal" hint="Kalau pelanggan langsung pesan dan bayar, pilih Dibayar (step 4).">
+      <Field label="Starting status" hint="If the customer orders and pays right away, choose Paid (step 4).">
         <select
           value={statusAwal}
           onChange={(e) => setStatusAwal(e.target.value as CinaStatus)}
@@ -207,13 +207,13 @@ export default function CinaPesananBaruPage() {
         >
           <option value="inquiry">Inquiry</option>
           <option value="quotation">Quotation</option>
-          <option value="menunggu_pembayaran">Menunggu Pembayaran</option>
-          <option value="dibayar">Dibayar</option>
+          <option value="menunggu_pembayaran">Awaiting payment</option>
+          <option value="dibayar">Paid</option>
         </select>
       </Field>
 
       <Button type="submit" disabled={saving} className="h-12 w-full text-base">
-        {saving ? "Menyimpan…" : "Buat Pesanan"}
+        {saving ? "Saving…" : "Create order"}
       </Button>
     </form>
   );

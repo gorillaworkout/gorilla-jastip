@@ -24,23 +24,22 @@ export function ChinaGuard({ children }: ChinaGuardProps) {
   }, [user, loading, router, pathname]);
 
   if (loading) {
-    return <BrandedAuthLoading message="Memverifikasi akses..." />;
+    return <BrandedAuthLoading message="Checking access..." />;
   }
 
   if (!user) {
-    return <BrandedAuthLoading message="Mengalihkan ke halaman login..." />;
+    return <BrandedAuthLoading message="Redirecting to login..." />;
   }
 
   if (user.role !== "admin" && !chinaAccess) {
     return (
       <div className="mx-auto max-w-md px-6 py-16 text-center">
-        <p className="text-lg font-semibold">Belum terdaftar di tim Jastip Cina</p>
+        <p className="text-lg font-semibold">Not on the Jastip China team yet</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Akun {user.email} belum didaftarkan ke workspace Cina. Minta Bayu
-          (super admin) untuk menambahkan email ini di menu Pengaturan tim.
+          The account {user.email} has not been added to the China workspace. Ask Bayu (super admin) to add this email in Team settings.
         </p>
         <Button className="mt-6" onClick={() => void logout()}>
-          Keluar
+          Log out
         </Button>
       </div>
     );

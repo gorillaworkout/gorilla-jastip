@@ -20,7 +20,7 @@ export default function JastiperGrid() {
         const data = await JastiperService.getVerifiedJastipers()
         setJastipers(data)
       } catch (err) {
-        setError("Gagal memuat data jastiper")
+        setError("Could not load jastipers")
         console.error("Error fetching jastipers:", err)
       } finally {
         setLoading(false)
@@ -55,7 +55,7 @@ export default function JastiperGrid() {
   if (jastipers.length === 0) {
     return (
       <div className="text-center py-8">
-        <p className="text-slate-400">Belum ada jastiper yang terverifikasi</p>
+        <p className="text-slate-400">No verified jastipers yet</p>
       </div>
     )
   }
@@ -80,7 +80,7 @@ export default function JastiperGrid() {
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="bg-emerald-600/20 text-emerald-300 border-emerald-500/40 px-3 py-1">
                     <CheckCircle className="h-3 w-3 mr-1" />
-                    Terverifikasi
+                    Verified
                   </Badge>
                 </div>
               </div>
@@ -98,7 +98,7 @@ export default function JastiperGrid() {
               <Package className="h-5 w-5 text-blue-400" />
               <div className="flex-1">
                 <span className="text-slate-300 font-medium">{jastiper.completedOrders || 0}</span>
-                <span className="text-slate-400 text-sm ml-2">order selesai</span>
+                <span className="text-slate-400 text-sm ml-2">orders completed</span>
               </div>
             </div>
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { useEffect, useMemo, useState } from "react"
 import { Jastiper } from "@/lib/types"
 import { JastiperService } from "@/lib/jastiper-service"
@@ -30,7 +31,7 @@ export default function JastipersDirectoryPage() {
           setJastipers(fallback.filter((jastiper) => jastiper.isVerified))
         } catch (fallbackError) {
           console.error("Error fetching fallback jastipers:", fallbackError)
-          setError("Gagal memuat data jastiper")
+          setError("Could not load jastipers")
           setJastipers([])
         }
       } finally {
@@ -76,9 +77,9 @@ export default function JastipersDirectoryPage() {
 
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
         <div className="mb-4 sm:mb-6 md:mb-8">
-          <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-2">Daftar Jastiper</h1>
+          <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-2">Jastiper list</h1>
           <p className="text-slate-300 text-xs sm:text-sm md:text-base">
-            Temukan dan hubungi jastiper terverifikasi kami untuk layanan titip terbaik
+            Find and contact one of our verified jastipers
           </p>
         </div>
 
@@ -86,7 +87,7 @@ export default function JastipersDirectoryPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Cari jastiper berdasarkan nama atau layanan..."
+              placeholder="Search jastipers by name or service..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 pr-10 bg-slate-900/50 border-slate-700 text-white placeholder:text-slate-400"
@@ -95,14 +96,14 @@ export default function JastipersDirectoryPage() {
               <button
                 onClick={() => setSearchTerm("")}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-white"
-                aria-label="Hapus pencarian"
+                aria-label="Clear search"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
           <p className="mt-3 text-sm text-slate-400">
-            Menampilkan {visibleJastipers.length} jastiper terverifikasi
+            Showing {plural(visibleJastipers.length, "verified jastiper")}
           </p>
         </div>
 
@@ -115,11 +116,11 @@ export default function JastipersDirectoryPage() {
         {visibleJastipers.length === 0 && !error ? (
           <div className="text-center py-12">
             <Package className="h-16 w-16 text-slate-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Tidak ada jastiper ditemukan</h3>
+            <h3 className="text-lg font-semibold mb-2">No jastipers found</h3>
             <p className="text-slate-400">
               {searchTerm
-                ? `Tidak ada jastiper yang cocok dengan pencarian "${searchTerm}"`
-                : "Belum ada jastiper terverifikasi yang tersedia"}
+                ? `No jastipers match "${searchTerm}"`
+                : "No verified jastipers available yet"}
             </p>
           </div>
         ) : (
@@ -143,7 +144,7 @@ export default function JastipersDirectoryPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-bold text-lg sm:text-xl text-white mb-1 truncate">{jastiper.name}</h3>
-                        <p className="text-xs text-emerald-300">Jastiper terverifikasi</p>
+                        <p className="text-xs text-emerald-300">Verified jastiper</p>
                       </div>
                     </div>
                   </CardHeader>
@@ -159,7 +160,7 @@ export default function JastipersDirectoryPage() {
                       <Package className="h-5 w-5 text-blue-400 flex-shrink-0" />
                       <div className="flex-1">
                         <span className="text-slate-300 font-medium">{jastiper.completedOrders || 0}</span>
-                        <span className="text-slate-400 text-sm ml-2">trip selesai</span>
+                        <span className="text-slate-400 text-sm ml-2">trips completed</span>
                       </div>
                     </div>
 

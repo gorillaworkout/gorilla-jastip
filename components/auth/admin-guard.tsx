@@ -22,11 +22,11 @@ export function AdminGuard({ children }: AdminGuardProps) {
   }, [user, loading, router, pathname])
 
   if (loading) {
-    return <BrandedAuthLoading message="Memverifikasi akses..." />
+    return <BrandedAuthLoading message="Checking access..." />
   }
 
   if (!user) {
-    return <BrandedAuthLoading message="Mengalihkan ke halaman login..." />
+    return <BrandedAuthLoading message="Redirecting to login..." />
   }
 
   // Check if user is admin

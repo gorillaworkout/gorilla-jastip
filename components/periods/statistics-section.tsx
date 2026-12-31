@@ -14,25 +14,25 @@ export function StatisticsSection({ period, formatCurrency }: StatisticsSectionP
         <StatisticsCard
           icon={User}
           value={period.totalProducts}
-          label="Total Item"
+          label="Total items"
           color="blue"
         />
         <StatisticsCard
           icon={TrendingUp}
           value={formatCurrency(period.totalRevenue)}
-          label="Total Revenue"
+          label="Total revenue"
           color="green"
         />
         <StatisticsCard
           icon={DollarSign}
           value={formatCurrency(period.totalProfit)}
-          label="Total Profit"
+          label="Total profit"
           color="blue"
         />
         <StatisticsCard
           icon={Percent}
           value={`${period.averageMargin.toFixed(1)}%`}
-          label="Rata-rata Margin"
+          label="Average margin"
           color="purple"
         />
       </div>

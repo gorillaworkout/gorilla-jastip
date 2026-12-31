@@ -8,15 +8,15 @@ export function waLink(message: string): string {
 }
 
 export const OSAKA_TRIP = {
-  title: "Trip Osaka",
-  route: "Jakarta ke Osaka",
-  returnRoute: "Osaka ke Jakarta",
+  title: "Osaka trip",
+  route: "Jakarta to Osaka",
+  returnRoute: "Osaka to Jakarta",
   departureDate: "2026-11-30",
   returnDate: "2026-12-13",
   departureLabel: "30 November 2026",
-  returnLabel: "13 Desember 2026",
+  returnLabel: "13 December 2026",
   departureTargetISO: "2026-11-30T00:00:00+07:00",
-  slotNote: "Slot terbatas, tanya ketersediaan via WA",
+  slotNote: "Limited slots, ask about availability on WhatsApp",
 }
 
 export const HANDCARRY_RATES = {
@@ -26,7 +26,7 @@ export const HANDCARRY_RATES = {
 
 export function formatDateId(dateISO: string): string {
   const d = new Date(dateISO + "T00:00:00+07:00")
-  return d.toLocaleDateString("id-ID", {
+  return d.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",

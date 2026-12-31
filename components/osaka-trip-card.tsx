@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { Plane, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,40 +50,40 @@ export default function OsakaTripCard({ variant = "dark" }: { variant?: "dark" |
 
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className={dark ? "text-slate-400" : "text-slate-500"}>Berangkat:</span>
+              <span className={dark ? "text-slate-400" : "text-slate-500"}>Departs:</span>
               <span className={"font-medium " + (dark ? "text-white" : "text-slate-900")}>{OSAKA_TRIP.departureLabel}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className={dark ? "text-slate-400" : "text-slate-500"}>Pulang:</span>
+              <span className={dark ? "text-slate-400" : "text-slate-500"}>Returns:</span>
               <span className={"font-medium " + (dark ? "text-white" : "text-slate-900")}>{OSAKA_TRIP.returnLabel}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className={dark ? "text-slate-400" : "text-slate-500"}>Durasi:</span>
-              <span className="font-medium text-blue-400">{duration} hari</span>
+              <span className={dark ? "text-slate-400" : "text-slate-500"}>Duration:</span>
+              <span className="font-medium text-blue-400">{plural(duration, "day")}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className={dark ? "text-slate-400" : "text-slate-500"}>Hitung mundur:</span>
+              <span className={dark ? "text-slate-400" : "text-slate-500"}>Countdown:</span>
               <span className={"font-medium flex items-center gap-1 " + (dark ? "text-white" : "text-slate-900")}>
                 <Clock className="h-4 w-4 text-blue-400" />
-                {countdown.passed ? "Sudah berangkat" : countdown.days + " hari lagi"}
+                {countdown.passed ? "Departed" : plural(countdown.days, "day") + " left"}
               </span>
             </div>
           </div>
         </div>
 
         <div className={"mb-3 text-sm " + (dark ? "text-slate-300" : "text-slate-600")}>
-          Handcarry dua arah. Fee Jepang ke Indonesia {HANDCARRY_RATES.JP_TO_ID} yen per kg, Indonesia ke Jepang{" "}
-          {HANDCARRY_RATES.ID_TO_JP} yen per kg.
+          Handcarry both ways. The fee is {HANDCARRY_RATES.JP_TO_ID} yen per kg from Japan to Indonesia and{" "}
+          {HANDCARRY_RATES.ID_TO_JP} yen per kg from Indonesia to Japan.
         </div>
         <p className={"text-xs mb-4 " + (dark ? "text-slate-400" : "text-slate-500")}>{OSAKA_TRIP.slotNote}.</p>
 
         <Button className="bg-blue-600 hover:bg-blue-700 text-white w-full" asChild>
           <a
-            href={waLink("Halo saya ingin tanya slot dan order trip Osaka 30 November 2026")}
+            href={waLink("Hello, I would like to ask about slots and order for the Osaka trip on 30 November 2026")}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Tanya Slot dan Order
+            Ask about slots and order
           </a>
         </Button>
       </div>

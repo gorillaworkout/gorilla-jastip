@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
-export function PublicHeader({ backHref = "/", backLabel = "Kembali ke Beranda" }: { backHref?: string; backLabel?: string }) {
+export function PublicHeader({ backHref = "/", backLabel = "Back to home" }: { backHref?: string; backLabel?: string }) {
   return (
     <header className="sticky top-0 z-30 bg-slate-950/60 backdrop-blur border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between">

@@ -61,24 +61,24 @@ export function EditPeriodModal({ period, isOpen, onClose, onSuccess }: EditPeri
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Ganti Periode</DialogTitle>
+          <DialogTitle>Edit period</DialogTitle>
           <DialogDescription>
-            Perbaiki nama atau tanggal periode yang salah. Perubahan akan disimpan.
+            Correct the period name or dates. Your changes will be saved.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="periodName">Nama Periode</Label>
+            <Label htmlFor="periodName">Period name</Label>
             <Input id="periodName" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="periodStart">Tanggal Mulai</Label>
+              <Label htmlFor="periodStart">Start date</Label>
               <Input id="periodStart" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="periodEnd">Tanggal Selesai</Label>
+              <Label htmlFor="periodEnd">End date</Label>
               <Input id="periodEnd" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
             </div>
           </div>
@@ -90,11 +90,11 @@ export function EditPeriodModal({ period, isOpen, onClose, onSuccess }: EditPeri
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}
-              Simpan Perubahan
+              Save changes
             </Button>
             <Button type="button" variant="outline" onClick={handleClose} className="flex-1">
               <X className="w-4 h-4 mr-2" />
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

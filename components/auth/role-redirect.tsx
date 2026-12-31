@@ -27,7 +27,7 @@ export function RoleRedirect() {
   }, [user, loading, chinaAccess, router, searchParams])
 
   if (loading) {
-    return <BrandedAuthLoading message="Memverifikasi akses..." />
+    return <BrandedAuthLoading message="Checking access..." />
   }
 
   return null

@@ -14,15 +14,15 @@ export function CinaHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <div>
-          <p className="text-base font-bold leading-tight">Jastip Cina</p>
-          <p className="text-xs text-muted-foreground">Tim &middot; Phase 1 Personal Checkout</p>
+          <p className="text-base font-bold leading-tight">Jastip China</p>
+          <p className="text-xs text-muted-foreground">Team &middot; Phase 1 Personal Checkout</p>
         </div>
         {isSuperAdmin && (
           <Link
             href="/dashboard"
             className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
           >
-            &larr; Jepang
+            &larr; Japan
           </Link>
         )}
       </div>
@@ -35,11 +35,11 @@ export function CinaNav() {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "admin";
   const items = [
-    { href: "/cina/dashboard", label: "Beranda", icon: LayoutDashboard, match: "/cina/dashboard" },
-    { href: "/cina/pesanan", label: "Pesanan", icon: Package, match: "/cina/pesanan" },
-    { href: "/cina/pesanan/baru", label: "Baru", icon: PlusCircle, match: "/cina/pesanan/baru" },
+    { href: "/cina/dashboard", label: "Home", icon: LayoutDashboard, match: "/cina/dashboard" },
+    { href: "/cina/pesanan", label: "Orders", icon: Package, match: "/cina/pesanan" },
+    { href: "/cina/pesanan/baru", label: "New", icon: PlusCircle, match: "/cina/pesanan/baru" },
     ...(isSuperAdmin
-      ? [{ href: "/cina/pengaturan", label: "Tim", icon: Settings, match: "/cina/pengaturan" }]
+      ? [{ href: "/cina/pengaturan", label: "Team", icon: Settings, match: "/cina/pengaturan" }]
       : []),
   ];
   return (

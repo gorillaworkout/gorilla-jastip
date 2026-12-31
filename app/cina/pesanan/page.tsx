@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural"
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getCinaOrders } from "@/lib/cina-service";
@@ -15,9 +16,9 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const FILTERS: { value: "all" | CinaStatus; label: string }[] = [
-  { value: "all", label: "Semua" },
+  { value: "all", label: "All" },
   ...CINA_STATUS_FLOW.map((s) => ({ value: s as "all" | CinaStatus, label: CINA_STATUS_META[s].label })),
-  { value: "bermasalah", label: "Bermasalah" },
+  { value: "bermasalah", label: "Problem" },
 ];
 
 export default function CinaPesananPage() {
@@ -34,10 +35,10 @@ export default function CinaPesananPage() {
         if (active) setOrders(rows);
       })
       .catch((err) => {
-        console.error("cina pesanan load error", err);
-        const code = (err as { code?: string } | null)?.code ?? "tidak diketahui";
+        console.error("cina orders load error", err);
+        const code = (err as { code?: string } | null)?.code ?? "unknown";
         if (active)
-          setError(`Gagal memuat pesanan. (kode: ${code}) Periksa koneksi lalu coba lagi.`);
+          setError(`Could not load orders. (code: ${code}) Check your connection and try again.`);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -60,7 +61,7 @@ export default function CinaPesananPage() {
   }, [orders, query, statusFilter]);
 
   if (loading) {
-    return <p className="py-12 text-center text-sm text-muted-foreground">Memuat…</p>;
+    return <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>;
   }
 
   if (error) {
@@ -72,7 +73,7 @@ export default function CinaPesananPage() {
       <Input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Cari ID order, pelanggan, atau produk…"
+        placeholder="Search order ID, customer or product…"
         className="h-11"
       />
       <div className="-mx-4 overflow-x-auto px-4">
@@ -94,11 +95,11 @@ export default function CinaPesananPage() {
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground">{filtered.length} pesanan</p>
+      <p className="text-xs text-muted-foreground">{plural(filtered.length, "order")}</p>
 
       {filtered.length === 0 ? (
         <p className="rounded-xl border bg-card p-4 text-center text-sm text-muted-foreground">
-          Tidak ada pesanan yang cocok.
+          No matching orders.
         </p>
       ) : (
         <div className="space-y-2">

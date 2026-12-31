@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, ArrowRight, Calendar, DollarSign, Package, Percent, Plus, TrendingDown, Users } from "lucide-react"
@@ -53,7 +54,7 @@ function DashboardContent() {
         setExpensesByPeriod(Object.fromEntries(expenseEntries))
       } catch (cause) {
         console.error("Failed to load dashboard", cause)
-        if (active) setError("Dashboard gagal dimuat. Periksa koneksi lalu coba lagi.")
+        if (active) setError("Could not load the dashboard. Check your connection and try again.")
       } finally {
         if (active) setLoading(false)
       }
@@ -77,14 +78,14 @@ function DashboardContent() {
   }, [periods, incomesByPeriod, expensesByPeriod, jastipers])
 
   if (loading) {
-    return <div className="flex min-h-[100dvh] bg-background"><Sidebar /><main className="min-w-0 flex-1"><MobileHeader title="Dashboard" /><div className="grid min-h-[70dvh] place-items-center px-4 text-sm text-muted-foreground">Memuat dashboard…</div></main></div>
+    return <div className="flex min-h-[100dvh] bg-background"><Sidebar /><main className="min-w-0 flex-1"><MobileHeader title="Dashboard" /><div className="grid min-h-[70dvh] place-items-center px-4 text-sm text-muted-foreground">Loading dashboard…</div></main></div>
   }
 
   const metricCards = [
-    { label: "Revenue produk", value: currency(stats.revenue), note: "Periode aktif", icon: DollarSign },
-    { label: "Produk terjual", value: String(stats.products), note: "Periode aktif", icon: Package },
-    { label: "Margin terealisasi", value: `${stats.margin.toFixed(1)}%`, note: "Revenue dan profit aktif", icon: Percent },
-    { label: "Jastiper", value: String(jastipers.length), note: `${stats.verified} terverifikasi`, icon: Users },
+    { label: "Product revenue", value: currency(stats.revenue), note: "Active period", icon: DollarSign },
+    { label: "Products sold", value: String(stats.products), note: "Active period", icon: Package },
+    { label: "Realised margin", value: `${stats.margin.toFixed(1)}%`, note: "Active revenue and profit", icon: Percent },
+    { label: "Jastipers", value: String(jastipers.length), note: `${stats.verified} verified`, icon: Users },
   ]
 
   return (
@@ -96,27 +97,27 @@ function DashboardContent() {
           <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div className="admin-page-header">
               <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-              <p className="mt-1 text-muted-foreground">Ringkasan operasional jastip.</p>
+              <p className="mt-1 text-muted-foreground">An overview of your jastip operations.</p>
             </div>
             <Button className="w-full md:w-auto" onClick={() => router.push("/periods")}>
-              <Plus className="h-4 w-4" />Tambah produk
+              <Plus className="h-4 w-4" />Add product
             </Button>
           </header>
 
           <Card className="shadow-sm">
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="font-semibold">Workspace: Jastip Jepang (Pribadi)</p>
-                <p className="text-sm text-muted-foreground">Kelola jastip tim Cina di workspace terpisah.</p>
+                <p className="font-semibold">Workspace: Jastip Japan (Personal)</p>
+                <p className="text-sm text-muted-foreground">Manage the China team jastip in a separate workspace.</p>
               </div>
-              <Button variant="outline" className="shrink-0" onClick={() => router.push("/cina")}>Buka Jastip Cina<ArrowRight className="h-4 w-4" /></Button>
+              <Button variant="outline" className="shrink-0" onClick={() => router.push("/cina")}>Open Jastip China<ArrowRight className="h-4 w-4" /></Button>
             </CardContent>
           </Card>
 
-          {!isConfigured && <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Firebase belum dikonfigurasi.</AlertDescription></Alert>}
+          {!isConfigured && <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Firebase is not configured.</AlertDescription></Alert>}
           {error && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
 
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Ringkasan utama">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Main summary">
             {metricCards.map(({ label, value, note, icon: Icon }) => (
               <Card key={label} className="min-w-0 shadow-sm">
                 <CardContent className="p-4">
@@ -134,33 +135,33 @@ function DashboardContent() {
           <section className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2 shadow-sm">
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg">Arus kas tercatat</CardTitle>
-                <CardDescription>Akumulasi pendapatan dan pengeluaran semua periode.</CardDescription>
+                <CardTitle className="text-lg">Recorded cash flow</CardTitle>
+                <CardDescription>Total income and expenses across all periods.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg bg-emerald-50 p-4"><p className="text-xs text-emerald-700">Pendapatan</p><p className="mt-1 break-words font-bold text-emerald-800">{currency(stats.incomes)}</p></div>
-                <div className="rounded-lg bg-rose-50 p-4"><p className="text-xs text-rose-700">Pengeluaran</p><p className="mt-1 break-words font-bold text-rose-800">{currency(stats.expenses)}</p></div>
+                <div className="rounded-lg bg-emerald-50 p-4"><p className="text-xs text-emerald-700">Income</p><p className="mt-1 break-words font-bold text-emerald-800">{currency(stats.incomes)}</p></div>
+                <div className="rounded-lg bg-rose-50 p-4"><p className="text-xs text-rose-700">Expenses</p><p className="mt-1 break-words font-bold text-rose-800">{currency(stats.expenses)}</p></div>
                 <div className="rounded-lg bg-slate-100 p-4"><p className="text-xs text-slate-600">Net</p><p className="mt-1 break-words font-bold">{currency(stats.incomes - stats.expenses)}</p></div>
               </CardContent>
             </Card>
 
             <Card className="shadow-sm">
-              <CardHeader className="pb-3"><CardTitle className="text-lg">Periode aktif</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-lg">Active period</CardTitle></CardHeader>
               <CardContent>
-                {stats.active ? <div className="space-y-3"><Badge>Aktif</Badge><div><p className="font-semibold">{stats.active.name}</p><p className="mt-1 text-sm text-muted-foreground">{stats.active.totalProducts} produk</p></div></div> : <p className="text-sm text-muted-foreground">Belum ada periode aktif.</p>}
-                <Button variant="outline" className="mt-4 w-full justify-between" onClick={() => router.push("/periods")}>Kelola periode<ArrowRight className="h-4 w-4" /></Button>
+                {stats.active ? <div className="space-y-3"><Badge>Active</Badge><div><p className="font-semibold">{stats.active.name}</p><p className="mt-1 text-sm text-muted-foreground">{plural(stats.active.totalProducts, "product")}</p></div></div> : <p className="text-sm text-muted-foreground">No active period yet.</p>}
+                <Button variant="outline" className="mt-4 w-full justify-between" onClick={() => router.push("/periods")}>Manage periods<ArrowRight className="h-4 w-4" /></Button>
               </CardContent>
             </Card>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2">
             <Card className="shadow-sm">
-              <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><Users className="h-5 w-5 text-primary" />Jastiper</CardTitle><CardDescription>{jastipers.length} profil, {stats.verified} terverifikasi.</CardDescription></CardHeader>
-              <CardContent><Button variant="outline" className="w-full justify-between" onClick={() => router.push("/jastipers/manage")}>Kelola jastiper<ArrowRight className="h-4 w-4" /></Button></CardContent>
+              <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><Users className="h-5 w-5 text-primary" />Jastipers</CardTitle><CardDescription>{plural(jastipers.length, "profile")}, {stats.verified} verified.</CardDescription></CardHeader>
+              <CardContent><Button variant="outline" className="w-full justify-between" onClick={() => router.push("/jastipers/manage")}>Manage jastipers<ArrowRight className="h-4 w-4" /></Button></CardContent>
             </Card>
             <Card className="shadow-sm">
-              <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><Calendar className="h-5 w-5 text-primary" />Laporan</CardTitle><CardDescription>Analisis revenue, profit, dan customer.</CardDescription></CardHeader>
-              <CardContent><Button variant="outline" className="w-full justify-between" onClick={() => router.push("/analytics")}>Buka analytics<ArrowRight className="h-4 w-4" /></Button></CardContent>
+              <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><Calendar className="h-5 w-5 text-primary" />Reports</CardTitle><CardDescription>Revenue, profit and customer analysis.</CardDescription></CardHeader>
+              <CardContent><Button variant="outline" className="w-full justify-between" onClick={() => router.push("/analytics")}>Open analytics<ArrowRight className="h-4 w-4" /></Button></CardContent>
             </Card>
           </section>
         </div>

@@ -22,9 +22,9 @@ export function RoleError() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
             <AlertTriangle className="h-8 w-8 text-destructive" />
           </div>
-          <CardTitle className="text-xl text-destructive">Akses Ditolak</CardTitle>
+          <CardTitle className="text-xl text-destructive">Access denied</CardTitle>
           <CardDescription>
-            Maaf, Anda tidak memiliki akses ke sistem ini
+            You do not have access to this system
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -36,8 +36,7 @@ export function RoleError() {
               <>
                 <p>Role: <span className="font-medium">{user?.role}</span></p>
                 <p className="mt-2">
-                  Hanya user dengan role admin yang dapat mengakses sistem ini.
-                  Silakan hubungi administrator untuk mendapatkan akses.
+                  Only users with the admin role can open this system. Contact the administrator to request access.
                 </p>
               </>
             )}

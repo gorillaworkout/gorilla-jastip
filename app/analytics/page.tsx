@@ -111,7 +111,7 @@ function AnalyticsContent() {
         const revenueGrowth = prev30Revenue > 0 ? ((last30Revenue - prev30Revenue) / prev30Revenue) * 100 : 0
         const profitGrowth = prev30Profit > 0 ? ((last30Profit - prev30Profit) / prev30Profit) * 100 : 0
         const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-        const monthLabel = (d: Date) => d.toLocaleString("id-ID", { month: "short" })
+        const monthLabel = (d: Date) => d.toLocaleString("en-GB", { month: "short" })
         const byMonth = new Map<string, { date: Date; revenue: number; profit: number; products: number }>()
         const sixMonthsAgo = new Date(now)
         sixMonthsAgo.setMonth(now.getMonth() - 5)
@@ -150,8 +150,8 @@ function AnalyticsContent() {
           const top4 = categoryData.slice(0, 4)
           const others = categoryData.slice(4)
           const othersAgg = others.reduce(
-            (acc, cur) => ({ name: "Lainnya", value: acc.value + cur.value, profit: acc.profit + cur.profit }),
-            { name: "Lainnya", value: 0, profit: 0 }
+            (acc, cur) => ({ name: "Other", value: acc.value + cur.value, profit: acc.profit + cur.profit }),
+            { name: "Other", value: 0, profit: 0 }
           )
           categoryData = [...top4, othersAgg]
         }
@@ -173,7 +173,7 @@ function AnalyticsContent() {
         })
       } catch (err) {
         console.error("Failed to load analytics:", err)
-        setError(err instanceof Error ? err.message : "Gagal memuat analytics")
+        setError(err instanceof Error ? err.message : "Could not load analytics")
         setAnalytics({
           totalRevenue: 0,
           totalProfit: 0,
@@ -201,7 +201,7 @@ function AnalyticsContent() {
           <div className="flex items-center justify-center min-h-[60vh] p-6">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Memuat data analytics...</p>
+              <p className="text-muted-foreground">Loading analytics...</p>
             </div>
           </div>
         </main>
@@ -215,12 +215,12 @@ function AnalyticsContent() {
       <main className="flex-1 min-w-0 overflow-auto">
         <MobileHeader title="Analytics" />
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6">
-          {error && <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">Gagal memuat analytics: {error}</div>}
+          {error && <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">Could not load analytics: {error}</div>}
           {/* Mobile-first header */}
           <div className="flex flex-col gap-3 sm:gap-4">
             <div>
-              <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold">Analytics Dashboard</h1>
-              <p className="text-muted-foreground text-sm sm:text-base">Insights bisnis jastip Anda</p>
+              <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold">Analytics</h1>
+              <p className="text-muted-foreground text-sm sm:text-base">Insights into your jastip business</p>
             </div>
 
             <div className="max-w-sm">
@@ -229,9 +229,9 @@ function AnalyticsContent() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Semua Periode</SelectItem>
-                  <SelectItem value="current">Periode Aktif</SelectItem>
-                  <SelectItem value="last30">30 Hari Terakhir</SelectItem>
+                  <SelectItem value="all">All periods</SelectItem>
+                  <SelectItem value="current">Active period</SelectItem>
+                  <SelectItem value="last30">Last 30 days</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -242,20 +242,20 @@ function AnalyticsContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+                <CardTitle className="text-sm font-medium">Total revenue</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold break-words">{formatCurrency(analytics.totalRevenue)}</div>
                 <div className="flex items-center text-xs text-green-600 mt-1">
-                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.revenueGrowth >= 0 ? "+" : ""}{analytics.revenueGrowth}% dari periode sebelumnya
+                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.revenueGrowth >= 0 ? "+" : ""}{analytics.revenueGrowth}% vs previous period
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Profit</CardTitle>
+                <CardTitle className="text-sm font-medium">Total profit</CardTitle>
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -263,30 +263,30 @@ function AnalyticsContent() {
                   {formatCurrency(analytics.totalProfit)}
                 </div>
                 <div className="flex items-center text-xs text-green-600 mt-1">
-                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.profitGrowth >= 0 ? "+" : ""}{analytics.profitGrowth}% dari periode sebelumnya
+                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.profitGrowth >= 0 ? "+" : ""}{analytics.profitGrowth}% vs previous period
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Produk</CardTitle>
+                <CardTitle className="text-sm font-medium">Total products</CardTitle>
                 <Package className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold">{analytics.totalProducts}</div>
-                <p className="text-xs text-muted-foreground mt-1">Produk terjual</p>
+                <p className="text-xs text-muted-foreground mt-1">Products sold</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Rata-rata Margin</CardTitle>
+                <CardTitle className="text-sm font-medium">Average margin</CardTitle>
                 <Percent className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-green-600">{analytics.averageMargin}%</div>
-                <p className="text-xs text-muted-foreground mt-1">Margin keuntungan</p>
+                <p className="text-xs text-muted-foreground mt-1">Profit margin</p>
               </CardContent>
             </Card>
           </div>
@@ -296,8 +296,8 @@ function AnalyticsContent() {
             {/* Revenue Trend */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Trend Revenue & Profit</CardTitle>
-                <CardDescription>Perkembangan bulanan</CardDescription>
+                <CardTitle className="text-lg">Revenue & profit trend</CardTitle>
+                <CardDescription>Month by month</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-64 w-full">
@@ -308,7 +308,7 @@ function AnalyticsContent() {
                       <YAxis tickFormatter={(value) => `${value / 1000000}M`} />
                       <Tooltip
                         formatter={(value: number) => [formatCurrency(value), ""]}
-                        labelFormatter={(label) => `Bulan ${label}`}
+                        labelFormatter={(label) => `Month ${label}`}
                       />
                       <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} name="Revenue" />
                       <Line type="monotone" dataKey="profit" stroke="#10b981" strokeWidth={2} name="Profit" />
@@ -321,8 +321,8 @@ function AnalyticsContent() {
             {/* Category Distribution */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Distribusi Customer</CardTitle>
-                <CardDescription>Berdasarkan share revenue</CardDescription>
+                <CardTitle className="text-lg">Customer distribution</CardTitle>
+                <CardDescription>By share of revenue</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-64 w-full">
@@ -341,7 +341,7 @@ function AnalyticsContent() {
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value: number) => [`${(value as number).toFixed(1)}%`, "Persentase"]} />
+                      <Tooltip formatter={(value: number) => [`${(value as number).toFixed(1)}%`, "Percentage"]} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -352,8 +352,8 @@ function AnalyticsContent() {
           {/* Top Products - Mobile optimized */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Top 5 Produk Terbaik</CardTitle>
-              <CardDescription>Berdasarkan profit tertinggi</CardDescription>
+              <CardTitle className="text-lg">Top 5 products</CardTitle>
+              <CardDescription>By highest profit</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">

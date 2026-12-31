@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { useState, useEffect, useMemo, useRef } from "react"
 import dynamic from "next/dynamic"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -30,7 +31,7 @@ import {
 } from "@/lib/monthly-expenses-service"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
-import { id } from "date-fns/locale"
+import { enGB } from "date-fns/locale"
 import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 
@@ -147,9 +148,9 @@ function MonthlyExpensesPageContent() {
         const maxDate = new Date(Math.max(...dates.map(d => d.getTime())))
         
         if (minDate.getMonth() === maxDate.getMonth() && minDate.getFullYear() === maxDate.getFullYear()) {
-            return format(minDate, "MMMM yyyy", { locale: id })
+            return format(minDate, "MMMM yyyy", { locale: enGB })
         } else {
-            return `${format(minDate, "MMM yyyy", { locale: id })} - ${format(maxDate, "MMM yyyy", { locale: id })}`
+            return `${format(minDate, "MMM yyyy", { locale: enGB })} - ${format(maxDate, "MMM yyyy", { locale: enGB })}`
         }
     }
 
@@ -298,7 +299,7 @@ function MonthlyExpensesPageContent() {
             })
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Gagal memuat data",
+                description: error instanceof Error ? error.message : "Could not load the data",
                 variant: "destructive"
             })
         } finally {
@@ -314,7 +315,7 @@ function MonthlyExpensesPageContent() {
         if (!formData.name || !formData.amount || !formData.category || !formData.date) {
             toast({
                 title: "Error",
-                description: "Semua field wajib diisi",
+                description: "All fields are required",
                 variant: "destructive"
             })
             return
@@ -325,7 +326,7 @@ function MonthlyExpensesPageContent() {
         if (amount <= 0) {
             toast({
                 title: "Error",
-                description: "Total pengeluaran harus lebih dari 0",
+                description: "The expense total must be greater than 0",
                 variant: "destructive"
             })
             return
@@ -346,15 +347,15 @@ function MonthlyExpensesPageContent() {
                 console.log('✏️ Updating existing expense...')
                 await monthlyExpensesService.updateExpense(editingExpense.id!, expenseData)
                 toast({
-                    title: "Sukses",
-                    description: "Pengeluaran berhasil diupdate"
+                    title: "Success",
+                    description: "Expense updated"
                 })
             } else {
                 console.log('➕ Adding new expense...')
                 await monthlyExpensesService.addExpense(expenseData)
                 toast({
-                    title: "Sukses",
-                    description: "Pengeluaran berhasil ditambahkan"
+                    title: "Success",
+                    description: "Expense added"
                 })
             }
 
@@ -367,7 +368,7 @@ function MonthlyExpensesPageContent() {
             console.error('❌ Error saving expense:', error)
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Gagal menyimpan pengeluaran",
+                description: error instanceof Error ? error.message : "Could not save the expense",
                 variant: "destructive"
             })
         }
@@ -377,15 +378,15 @@ function MonthlyExpensesPageContent() {
         try {
             await monthlyExpensesService.deleteExpense(id)
             toast({
-                title: "Sukses",
-                description: "Pengeluaran berhasil dihapus"
+                title: "Success",
+                description: "Expense deleted"
             })
             loadExpenses()
             setDeletingExpense(null)
         } catch (error) {
             toast({
                 title: "Error",
-                description: error instanceof Error ? error.message : "Gagal menghapus pengeluaran",
+                description: error instanceof Error ? error.message : "Could not delete the expense",
                 variant: "destructive"
             })
         }
@@ -517,19 +518,19 @@ function MonthlyExpensesPageContent() {
     return (
         <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
             {/* Mobile Header Spacing */}
-            <MobileHeader title="Pengeluaran Bulanan" />
+            <MobileHeader title="Monthly expenses" />
             
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold">Pengeluaran Bulanan</h1>
+                    <h1 className="text-2xl sm:text-3xl font-bold">Monthly expenses</h1>
                     <p className="text-muted-foreground text-sm sm:text-base">
-                        Kelola dan monitor pengeluaran bulanan Anda
+                        Manage and track your monthly expenses
                     </p>
                 </div>
                 <Button onClick={() => setShowForm(true)} className="gap-2 w-full sm:w-auto">
                     <Plus className="h-4 w-4" />
-                    Tambah Pengeluaran
+                    Add expense
                 </Button>
             </div>
 
@@ -540,12 +541,12 @@ function MonthlyExpensesPageContent() {
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div className="flex items-center gap-2">
                                 <Filter className="h-4 w-4" />
-                                <CardTitle className="text-lg">Filter & Pencarian</CardTitle>
+                                <CardTitle className="text-lg">Filter & search</CardTitle>
                             </div>
                             {/* Show filter status */}
                             {isFilterActive() && (
                                 <Badge variant="secondary" className="text-xs w-fit">
-                                    Filter Aktif
+                                    Filter on
                                 </Badge>
                             )}
                         </div>
@@ -556,7 +557,7 @@ function MonthlyExpensesPageContent() {
                                 {/* Month and Date Range Filter */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="month">Bulan</Label>
+                                        <Label htmlFor="month">Month</Label>
                                         <Input
                                             id="month"
                                             type="month"
@@ -571,24 +572,24 @@ function MonthlyExpensesPageContent() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="startDate">Tanggal Mulai</Label>
+                                        <Label htmlFor="startDate">Start date</Label>
                                         <Input
                                             id="startDate"
                                             type="date"
                                             value={filterData.startDate}
                                             onChange={(e) => handleFilterChange('startDate', e.target.value)}
-                                            placeholder="Pilih tanggal mulai"
+                                            placeholder="Choose a start date"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="endDate">Tanggal Akhir</Label>
+                                        <Label htmlFor="endDate">End date</Label>
                                         <Input
                                             id="endDate"
                                             type="date"
                                             value={filterData.endDate}
                                             onChange={(e) => handleFilterChange('endDate', e.target.value)}
-                                            placeholder="Pilih tanggal akhir"
+                                            placeholder="Choose an end date"
                                         />
                                     </div>
                                 </div>
@@ -596,13 +597,13 @@ function MonthlyExpensesPageContent() {
                                 {/* Category and Search Filter */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="filterCategory">Kategori</Label>
+                                        <Label htmlFor="filterCategory">Category</Label>
                                         <Select
                                             value={filterData.category || "all"}
                                             onValueChange={(value) => handleFilterChange('category', value === "all" ? "" : value)}
                                         >
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Semua kategori" />
+                                                <SelectValue placeholder="All categories" />
                                             </SelectTrigger>
                                             <SelectContent
                                                 position="popper"
@@ -612,7 +613,7 @@ function MonthlyExpensesPageContent() {
                                                 sideOffset={4}
                                                 avoidCollisions={true}
                                             >
-                                                <SelectItem value="all">Semua kategori</SelectItem>
+                                                <SelectItem value="all">All categories</SelectItem>
                                                 {EXPENSE_CATEGORIES.map((category) => (
                                                     <SelectItem key={category.id} value={category.id}>
                                                         <div className="flex items-center gap-2">
@@ -626,12 +627,12 @@ function MonthlyExpensesPageContent() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="searchQuery">Cari Pengeluaran</Label>
+                                        <Label htmlFor="searchQuery">Search expenses</Label>
                                         <div className="relative">
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                             <Input
                                                 id="searchQuery"
-                                                placeholder="Cari nama atau deskripsi..."
+                                                placeholder="Search name or description..."
                                                 value={filterData.searchQuery}
                                                 onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
                                                 className="pl-10"
@@ -644,10 +645,10 @@ function MonthlyExpensesPageContent() {
                                 <div className="flex flex-col sm:flex-row gap-2 pt-2">
                                     <Button onClick={loadExpenses} className="gap-2">
                                         <Filter className="h-4 w-4" />
-                                        Terapkan Filter
+                                        Apply filter
                                     </Button>
                                     <Button variant="outline" onClick={resetFilters}>
-                                        Reset Filter
+                                        Reset filter
                                     </Button>
                                 </div>
                             </div>
@@ -658,16 +659,16 @@ function MonthlyExpensesPageContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Periode</CardTitle>
+                        <CardTitle className="text-sm font-medium">Period total</CardTitle>
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-xl sm:text-2xl font-bold">{formatCurrency(visibleTotal)}</div>
                         <p className="text-xs text-muted-foreground">
                             {filterData.startDate && filterData.endDate ? (
-                                `${format(new Date(filterData.startDate), "dd MMM", { locale: id })} - ${format(new Date(filterData.endDate), "dd MMM yyyy", { locale: id })}`
+                                `${format(new Date(filterData.startDate), "dd MMM", { locale: enGB })} - ${format(new Date(filterData.endDate), "dd MMM yyyy", { locale: enGB })}`
                             ) : (
-                                filterData.month ? format(new Date(`${filterData.month}-01T00:00:00`), "MMMM yyyy", { locale: id }) : (getMonthInfoFromExpenses() ? `Data terbaru: ${getMonthInfoFromExpenses()}` : "Belum ada data")
+                                filterData.month ? format(new Date(`${filterData.month}-01T00:00:00`), "MMMM yyyy", { locale: enGB }) : (getMonthInfoFromExpenses() ? `Latest data: ${getMonthInfoFromExpenses()}` : "No data yet")
                             )}
                         </p>
                     </CardContent>
@@ -675,15 +676,15 @@ function MonthlyExpensesPageContent() {
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Jumlah Transaksi</CardTitle>
+                        <CardTitle className="text-sm font-medium">Transactions</CardTitle>
                         <TrendingUp className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-xl sm:text-2xl font-bold">{filteredExpenses.length}</div>
                         <p className="text-xs text-muted-foreground">
                             {filteredExpenses.length === expenses.length ?
-                                "Semua transaksi" :
-                                `${filteredExpenses.length} dari ${expenses.length} transaksi`
+                                "All transactions" :
+                                `${filteredExpenses.length} of ${plural(expenses.length, "transaction")}`
                             }
                         </p>
                     </CardContent>
@@ -691,7 +692,7 @@ function MonthlyExpensesPageContent() {
 
                 <Card className="sm:col-span-2 lg:col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Rata-rata per Transaksi</CardTitle>
+                        <CardTitle className="text-sm font-medium">Average per transaction</CardTitle>
                         <PieChart className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -699,7 +700,7 @@ function MonthlyExpensesPageContent() {
                             {filteredExpenses.length > 0 ? formatCurrency(visibleTotal / filteredExpenses.length) : formatCurrency(0)}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Per transaksi
+                            Per transaction
                         </p>
                     </CardContent>
                 </Card>
@@ -708,9 +709,9 @@ function MonthlyExpensesPageContent() {
             {/* Category Breakdown */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Breakdown Kategori</CardTitle>
+                    <CardTitle>Category breakdown</CardTitle>
                     <CardDescription>
-                        Distribusi pengeluaran berdasarkan kategori
+                        How expenses split by category
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -742,28 +743,28 @@ function MonthlyExpensesPageContent() {
                     <Card ref={modalRef} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto relative">
                         <CardHeader>
                             <CardTitle>
-                                {editingExpense ? "Edit Pengeluaran" : "Tambah Pengeluaran Baru"}
+                                {editingExpense ? "Edit expense" : "Add a new expense"}
                             </CardTitle>
                             <CardDescription>
-                                Isi detail pengeluaran Anda
+                                Fill in the expense details
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="name">Nama Pengeluaran</Label>
+                                        <Label htmlFor="name">Expense name</Label>
                                         <Input
                                             id="name"
                                             value={formData.name}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            placeholder="Contoh: Makan siang"
+                                            placeholder="Example: Lunch"
                                             required
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="amount">Total Pengeluaran</Label>
+                                        <Label htmlFor="amount">Total expenses</Label>
                                         <Input
                                             id="amount"
                                             type="text"
@@ -782,21 +783,21 @@ function MonthlyExpensesPageContent() {
                                             className="font-mono"
                                         />
                                         <p className="text-xs text-muted-foreground">
-                                            Masukkan angka tanpa spasi atau karakter khusus
+                                            Enter numbers without spaces or special characters
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="category">Kategori</Label>
+                                        <Label htmlFor="category">Category</Label>
                                         <Select
                                             value={formData.category}
                                             onValueChange={(value) => setFormData({ ...formData, category: value })}
                                             required
                                         >
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Pilih kategori" />
+                                                <SelectValue placeholder="Choose a category" />
                                             </SelectTrigger>
                                             <SelectContent
                                                 position="popper"
@@ -819,7 +820,7 @@ function MonthlyExpensesPageContent() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="date">Tanggal</Label>
+                                        <Label htmlFor="date">Date</Label>
                                         <Input
                                             id="date"
                                             type="date"
@@ -831,22 +832,22 @@ function MonthlyExpensesPageContent() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="description">Deskripsi (Opsional)</Label>
+                                    <Label htmlFor="description">Description (optional)</Label>
                                     <Textarea
                                         id="description"
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                        placeholder="Tambahkan deskripsi pengeluaran..."
+                                        placeholder="Add a description..."
                                         rows={3}
                                     />
                                 </div>
 
                                 <div className="flex flex-col sm:flex-row gap-2 pt-4">
                                     <Button type="submit" className="flex-1">
-                                        {editingExpense ? "Update Pengeluaran" : "Tambah Pengeluaran"}
+                                        {editingExpense ? "Update expense" : "Add expense"}
                                     </Button>
                                     <Button type="button" variant="outline" onClick={resetForm}>
-                                        Batal
+                                        Cancel
                                     </Button>
                                 </div>
                             </form>
@@ -862,10 +863,10 @@ function MonthlyExpensesPageContent() {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Trash2 className="h-5 w-5 text-red-600" />
-                                Konfirmasi Hapus
+                                Confirm delete
                             </CardTitle>
                             <CardDescription>
-                                Apakah Anda yakin ingin menghapus pengeluaran ini?
+                                Delete this expense?
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -873,7 +874,7 @@ function MonthlyExpensesPageContent() {
                                 <div className="p-4 bg-muted rounded-lg">
                                     <div className="font-medium">{deletingExpense.name}</div>
                                     <div className="text-sm text-muted-foreground">
-                                        {format(deletingExpense.date, "dd MMMM yyyy", { locale: id })}
+                                        {format(deletingExpense.date, "dd MMMM yyyy", { locale: enGB })}
                                     </div>
                                     <div className="text-lg font-bold text-blue-600">
                                         {formatCurrency(deletingExpense.amount)}
@@ -886,14 +887,14 @@ function MonthlyExpensesPageContent() {
                                         onClick={() => handleDelete(deletingExpense.id!)}
                                         className="flex-1"
                                     >
-                                        Hapus
+                                        Delete
                                     </Button>
                                     <Button
                                         variant="outline"
                                         onClick={() => setDeletingExpense(null)}
                                         className="flex-1"
                                     >
-                                        Batal
+                                        Cancel
                                     </Button>
                                 </div>
                             </div>
@@ -905,27 +906,27 @@ function MonthlyExpensesPageContent() {
             {/* Expenses List */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Daftar Pengeluaran</CardTitle>
+                    <CardTitle>Expense list</CardTitle>
                     <CardDescription>
                         {isFilterActive() ? (
                             <>
                                 {filterData.startDate && filterData.endDate ? (
-                                    `Pengeluaran dari ${format(new Date(filterData.startDate), "dd MMMM yyyy", { locale: id })} sampai ${format(new Date(filterData.endDate), "dd MMMM yyyy", { locale: id })}`
+                                    `Expenses from ${format(new Date(filterData.startDate), "dd MMMM yyyy", { locale: enGB })} to ${format(new Date(filterData.endDate), "dd MMMM yyyy", { locale: enGB })}`
                                 ) : (
-                                    filterData.month ? `Pengeluaran bulan ${format(new Date(`${filterData.month}-01T00:00:00`), "MMMM yyyy", { locale: id })}` : "Data terbaru"
+                                    filterData.month ? `Expenses for ${format(new Date(`${filterData.month}-01T00:00:00`), "MMMM yyyy", { locale: enGB })}` : "Latest data"
                                 )}
                                 {filterData.category && (
                                     <span className="text-blue-600 font-medium">
-                                        {" "}• Kategori: {getCategoryInfo(filterData.category)?.name}
+                                        {" "}• Category: {getCategoryInfo(filterData.category)?.name}
                                     </span>
                                 )}
                                 {filterData.searchQuery && (
                                     <span className="text-blue-600 font-medium">
-                                        {" "}• Pencarian: "{filterData.searchQuery}"
+                                        {" "}• Search: "{filterData.searchQuery}"
                                     </span>
                                 )}
                                 <span className="text-blue-600 font-medium">
-                                    {" "}({filteredExpenses.length} dari {expenses.length} transaksi)
+                                    {" "}({filteredExpenses.length} of {plural(expenses.length, "transaction")})
                                 </span>
                             </>
                         ) : (
@@ -938,11 +939,11 @@ function MonthlyExpensesPageContent() {
                                             </span>
                                         )}
                                         <span className="text-blue-600 font-medium">
-                                            {" "}({expenses.length} transaksi)
+                                            {" "}({plural(expenses.length, "transaction")})
                                         </span>
                                     </>
                                 ) : (
-                                    "Belum ada data pengeluaran"
+                                    "No expense data yet"
                                 )}
                             </>
                         )}
@@ -952,13 +953,13 @@ function MonthlyExpensesPageContent() {
                     {loading ? (
                         <div className="text-center py-8">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                            <p className="text-muted-foreground">Memuat data pengeluaran...</p>
+                            <p className="text-muted-foreground">Loading expenses...</p>
                         </div>
                     ) : filteredExpenses.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
                             {expenses.length === 0 ?
-                                "Belum ada pengeluaran untuk periode ini" :
-                                "Tidak ada pengeluaran yang sesuai dengan filter"
+                                "No expenses in this period yet" :
+                                "No expenses match the filter"
                             }
                         </div>
                     ) : (
@@ -975,7 +976,7 @@ function MonthlyExpensesPageContent() {
                                             <div className="flex-1 min-w-0">
                                                 <div className="font-medium text-sm sm:text-base">{expense.name}</div>
                                                 <div className="text-xs sm:text-sm text-muted-foreground">
-                                                    {format(expense.date, "dd MMMM yyyy", { locale: id })}
+                                                    {format(expense.date, "dd MMMM yyyy", { locale: enGB })}
                                                     {expense.description && ` • ${expense.description}`}
                                                 </div>
                                             </div>
@@ -1025,7 +1026,7 @@ const MonthlyExpensesInner = dynamic(() => Promise.resolve(MonthlyExpensesPageCo
         <div className="p-6 space-y-6">
             <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Memuat halaman...</p>
+                <p className="text-muted-foreground">Loading page...</p>
             </div>
         </div>
     )

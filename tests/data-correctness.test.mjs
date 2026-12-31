@@ -11,7 +11,7 @@ test("monthly expenses supports a true cross-month range and derives metrics fro
   assert.match(page, /getExpensesByDateRange\(startDate, endDate\)/)
   assert.match(page, /const visibleTotal = useMemo\(\(\) => filteredExpenses\.reduce/)
   assert.doesNotMatch(page, /new Date\(filterData\.month \+ "-01"\)/)
-  assert.match(page, /Data terbaru:/)
+  assert.match(page, /Latest data:/)
 })
 
 test("period deletion scopes all dependent collections by periodId and deletes parent last", async () => {
@@ -27,7 +27,7 @@ test("analytics compares unfiltered adjacent 30-day windows and exposes load err
   const page = await source("app/analytics/page.tsx")
   assert.match(page, /const comparisonItems = items/)
   assert.match(page, /setError\(/)
-  assert.match(page, /Gagal memuat analytics/)
+  assert.match(page, /Could not load analytics/)
 })
 
 test("partial expense updates read missing operands before recalculating IDR total", async () => {
@@ -38,7 +38,7 @@ test("partial expense updates read missing operands before recalculating IDR tot
 
 test("departure create and edit reject return dates before departure", async () => {
   const page = await source("app/departures/page.tsx")
-  assert.equal((page.match(/Tanggal pulang tidak boleh sebelum tanggal berangkat/g) || []).length, 2)
+  assert.equal((page.match(/The return date cannot be before the departure date/g) || []).length, 2)
 })
 
 test("Uangkuh drafts allow category edits and destructive actions require confirmation", async () => {
@@ -50,6 +50,6 @@ test("Uangkuh drafts allow category edits and destructive actions require confir
 })
 
 test("pendapatan and pengeluaran confirm deletion", async () => {
-  assert.match(await source("app/pendapatan/page.tsx"), /confirm\("Hapus pendapatan ini\?"\)/)
-  assert.match(await source("app/pengeluaran/page.tsx"), /confirm\("Hapus pengeluaran ini\?"\)/)
+  assert.match(await source("app/pendapatan/page.tsx"), /confirm\("Delete this income\?"\)/)
+  assert.match(await source("app/pengeluaran/page.tsx"), /confirm\("Delete this expense\?"\)/)
 })

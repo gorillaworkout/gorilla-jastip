@@ -25,11 +25,11 @@ const BASE = "https://jastipdigw.gorillaworkout.id"
 export const metadata: Metadata = {
 	metadataBase: new URL(BASE),
 	title: {
-		default: "JastipdiGW – Jasa Titip Jepang & Indonesia",
+		default: "JastipdiGW – Jastip Japan & Indonesia Personal Shopping",
 		template: "%s | JastipdiGW",
 	},
 	description:
-		"JastipdiGW melayani titip barang Indonesia ⇄ Jepang dan checkout marketplace Jepang. Cepat, aman, transparan.",
+		"JastipdiGW brings items between Indonesia and Japan (jastip) and checks out from Japanese marketplaces for you. Fast, safe and transparent.",
 	keywords: [
 		"jastip",
 		"jasa titip",
@@ -61,11 +61,11 @@ export const metadata: Metadata = {
 	},
 	openGraph: {
 		type: "website",
-		locale: "id_ID",
+		locale: "en_US",
 		url: "https://jastipdigw.gorillaworkout.id",
 		siteName: "JastipdiGW",
-		title: "JastipdiGW - Jasa Titip Barang dari Jepang ke Indonesia",
-		description: "Jasa titip barang dari Jepang ke Indonesia dan sebaliknya. Aman, terpercaya, dan transparan. Titip barang sekarang!",
+		title: "JastipdiGW - Jastip from Japan to Indonesia",
+		description: "Jastip personal shopping from Japan to Indonesia and back. Safe, trusted and transparent. Order now!",
 		images: [
 			{
 				url: "/jastipdigw.png",
@@ -78,8 +78,8 @@ export const metadata: Metadata = {
 	},
 	twitter: {
 		card: "summary_large_image",
-		title: "JastipdiGW - Jasa Titip Barang dari Jepang ke Indonesia",
-		description: "Jasa titip barang dari Jepang ke Indonesia dan sebaliknya. Aman, terpercaya, dan transparan. Titip barang sekarang!",
+		title: "JastipdiGW - Jastip from Japan to Indonesia",
+		description: "Jastip personal shopping from Japan to Indonesia and back. Safe, trusted and transparent. Order now!",
 		images: ["/jastipdigw.png"],
 		creator: "@jastipdigw",
 	},
@@ -110,7 +110,7 @@ export default function RootLayout({
 	children: React.ReactNode
 }>) {
 	return (
-		<html lang="id" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+		<html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
 			<body className="font-sans antialiased" suppressHydrationWarning>
 				<ClientOnly>
 					<ReduxProvider>

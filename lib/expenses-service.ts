@@ -6,14 +6,14 @@ const EXPENSES_COLLECTION = "expenses"
 
 function parsePositiveNumber(value: unknown, label: string) {
   const num = typeof value === "number" ? value : Number.parseFloat(String(value))
-  if (!Number.isFinite(num) || num <= 0) throw new Error(`${label} harus angka lebih dari 0.`)
+  if (!Number.isFinite(num) || num <= 0) throw new Error(`${label} must be a number greater than 0.`)
   return num
 }
 
 export class ExpensesService {
   private static checkAuth() {
     if (!auth?.currentUser) {
-      throw new Error("User tidak terautentikasi. Silakan login terlebih dahulu.")
+      throw new Error("You are not logged in. Log in first.")
     }
     return auth.currentUser
   }
@@ -22,20 +22,20 @@ export class ExpensesService {
   private static async checkOwner(id: string, currentUserId: string) {
     if (!db) throw new Error("Firestore database not initialized")
     const snap = await getDoc(doc(db, EXPENSES_COLLECTION, id))
-    if (!snap.exists()) throw new Error("Pengeluaran tidak ditemukan.")
+    if (!snap.exists()) throw new Error("Expense not found.")
     const owner = (snap.data() as any).createdBy
-    if (owner && owner !== currentUserId) throw new Error("Hanya pemilik yang boleh mengubah pengeluaran ini.")
+    if (owner && owner !== currentUserId) throw new Error("Only the owner can change this expense.")
   }
 
   static async addExpense(data: CreateExpenseData): Promise<string> {
     const currentUser = this.checkAuth()
     if (!db) throw new Error("Firestore database not initialized")
-    if (!data.periodId) throw new Error("Periode wajib diisi.")
-    if (!data.itemName?.trim()) throw new Error("Nama item wajib diisi.")
-    if (!data.category?.trim()) throw new Error("Kategori wajib diisi.")
+    if (!data.periodId) throw new Error("Period is required.")
+    if (!data.itemName?.trim()) throw new Error("Item name is required.")
+    if (!data.category?.trim()) throw new Error("Category is required.")
 
-    const expensePrice = parsePositiveNumber(data.expensePrice, "Harga pengeluaran")
-    const exchangeRate = parsePositiveNumber(data.exchangeRate, "Kurs")
+    const expensePrice = parsePositiveNumber(data.expensePrice, "Expense amount")
+    const exchangeRate = parsePositiveNumber(data.exchangeRate, "Exchange rate")
     const totalInIDR = expensePrice * exchangeRate
 
     const payload = {
@@ -64,17 +64,17 @@ export class ExpensesService {
 
     const expenseRef = doc(db, EXPENSES_COLLECTION, id)
     const existing = await getDoc(expenseRef)
-    if (!existing.exists()) throw new Error("Pengeluaran tidak ditemukan")
+    if (!existing.exists()) throw new Error("Expense not found")
     const updateData: any = { updatedAt: serverTimestamp() }
     if (data.date !== undefined) updateData.date = new Date(data.date)
     if (data.itemName !== undefined) {
-      if (!data.itemName.trim()) throw new Error("Nama item wajib diisi.")
+      if (!data.itemName.trim()) throw new Error("Item name is required.")
       updateData.itemName = data.itemName
     }
-    if (data.expensePrice !== undefined) updateData.expensePrice = parsePositiveNumber(data.expensePrice, "Harga pengeluaran")
-    if (data.exchangeRate !== undefined) updateData.exchangeRate = parsePositiveNumber(data.exchangeRate, "Kurs")
+    if (data.expensePrice !== undefined) updateData.expensePrice = parsePositiveNumber(data.expensePrice, "Expense amount")
+    if (data.exchangeRate !== undefined) updateData.exchangeRate = parsePositiveNumber(data.exchangeRate, "Exchange rate")
     if (data.category !== undefined) {
-      if (!data.category.trim()) throw new Error("Kategori wajib diisi.")
+      if (!data.category.trim()) throw new Error("Category is required.")
       updateData.category = data.category
     }
     if (data.notes !== undefined) updateData.notes = data.notes

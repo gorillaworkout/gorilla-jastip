@@ -1,3 +1,4 @@
+import { plural } from "@/lib/plural"
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChevronDown, ChevronRight, User, Edit, Trash2, CheckCircle, XCircle, Plus } from "lucide-react"
@@ -64,8 +65,8 @@ export function CustomerGroup({
       // refresh persisted stats in background (fast path remains optimistic)
       onRefresh()
     } catch (e) {
-      console.error("Gagal mengubah status pembayaran customer:", e)
-      alert("Gagal mengubah status pembayaran customer")
+      console.error("Could not change the customer payment status:", e)
+      alert("Could not change the customer payment status")
       // revert local checkbox on error
       setAllPaidState(!paid)
     }
@@ -85,7 +86,7 @@ export function CustomerGroup({
             <div className="min-w-0 flex-1">
               <CardTitle className="text-base sm:text-lg font-semibold truncate">{customerName}</CardTitle>
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-3 mt-1 text-xs sm:text-sm text-gray-600">
-                <span>{totalItems} produk</span>
+                <span>{plural(totalItems, "product")}</span>
                 <span className="truncate">Revenue: {formatCurrency(totalRevenue)}</span>
                 <span className="truncate">Profit: {formatCurrency(totalProfit)}</span>
               </div>
@@ -94,12 +95,12 @@ export function CustomerGroup({
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-3 mt-2 text-xs">
                 <div className="flex items-center gap-1 text-green-600">
                   <CheckCircle className="w-3 h-3" />
-                  <span>Dibayar: {formatCurrency(paidRevenue)}</span>
+                  <span>Paid: {formatCurrency(paidRevenue)}</span>
                 </div>
                 {unpaidRevenue > 0 && (
                   <div className="flex items-center gap-1 text-amber-600">
                     <XCircle className="w-3 h-3" />
-                    <span>Belum dibayar: {formatCurrency(unpaidRevenue)}</span>
+                    <span>Unpaid: {formatCurrency(unpaidRevenue)}</span>
                   </div>
                 )}
               </div>
@@ -117,9 +118,9 @@ export function CustomerGroup({
                 checked={allPaidState}
                 onChange={(e) => toggleAllPaid(e.target.checked)}
                 className="w-4 h-4 text-green-600 border-gray-300 rounded flex-shrink-0"
-                title="Tandai semua item customer ini sudah dibayar"
+                title="Mark all of this customer's items as paid"
               />
-              <span className="text-xs sm:text-sm text-gray-600 select-none font-medium">Semua dibayar</span>
+              <span className="text-xs sm:text-sm text-gray-600 select-none font-medium">All paid</span>
             </div>
             
             {/* Action buttons - Mobile: Grid layout */}
@@ -130,7 +131,7 @@ export function CustomerGroup({
                   onEditCustomer(period, customerName, items)
                 }}
                 className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg flex items-center justify-center"
-                title="Edit Customer"
+                title="Edit customer"
               >
                 <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
               </button>
@@ -140,11 +141,11 @@ export function CustomerGroup({
                   onEditCustomer(period, customerName, items)
                 }}
                 className="px-2 py-2 text-xs bg-green-500 text-white rounded hover:bg-green-600 flex items-center justify-center gap-1"
-                title="Tambah Orderan"
+                title="Add order"
               >
                 <Plus className="w-3 h-3" />
-                <span className="hidden sm:inline">Tambah Orderan</span>
-                <span className="sm:hidden">Tambah</span>
+                <span className="hidden sm:inline">Add order</span>
+                <span className="sm:hidden">Add</span>
               </button>
               <div className="flex items-center justify-center">
                 {isExpanded ? (
@@ -176,7 +177,7 @@ export function CustomerGroup({
                 className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2"
               >
                 <Plus className="w-4 h-4" />
-                Tambah Orderan Baru
+                Add a new order
               </button>
             </div>
           </div>

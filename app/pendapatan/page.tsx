@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { useEffect, useState } from "react"
 import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
@@ -72,7 +73,7 @@ function PendapatanContent() {
   }
 
   const handleDeleteIncome = async (incomeId: string, period: Period) => {
-    if (!confirm("Hapus pendapatan ini?")) return
+    if (!confirm("Delete this income?")) return
     await IncomesService.deleteIncome(incomeId)
     const updated = await IncomesService.getIncomesByPeriod(period.id)
     setIncomesByPeriod((prev) => ({ ...prev, [period.id]: updated }))
@@ -86,7 +87,7 @@ function PendapatanContent() {
           <div className="flex items-center justify-center min-h-[60vh] p-6">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Memuat data pendapatan...</p>
+              <p className="text-muted-foreground">Loading income...</p>
             </div>
           </div>
         </main>
@@ -98,7 +99,7 @@ function PendapatanContent() {
     <div className="flex min-h-[100dvh] bg-background">
       <Sidebar />
       <main className="flex-1 min-w-0 overflow-auto">
-        <MobileHeader title="Pendapatan" />
+        <MobileHeader title="Income" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -107,8 +108,8 @@ function PendapatanContent() {
                 <HandCoins className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold">Pendapatan</h1>
-                <p className="text-muted-foreground">Catat pendapatan per periode</p>
+                <h1 className="text-2xl font-bold">Income</h1>
+                <p className="text-muted-foreground">Record income per period</p>
               </div>
             </div>
 
@@ -120,10 +121,10 @@ function PendapatanContent() {
           {periods.length === 0 ? (
             <Card>
               <CardHeader>
-                <CardTitle>Belum ada periode</CardTitle>
+                <CardTitle>No periods yet</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">Buat periode di menu Periode untuk mulai mencatat pendapatan.</p>
+                <p className="text-muted-foreground">Create a period in the Periods menu to start recording income.</p>
               </CardContent>
             </Card>
           ) : (
@@ -139,41 +140,41 @@ function PendapatanContent() {
                     <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <CardTitle>{p.name}</CardTitle>
-                        <div className="text-sm text-muted-foreground truncate">{p.startDate.toLocaleDateString("id-ID")} - {p.endDate.toLocaleDateString("id-ID")}</div>
+                        <div className="text-sm text-muted-foreground truncate">{p.startDate.toLocaleDateString("en-GB")} - {p.endDate.toLocaleDateString("en-GB")}</div>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="secondary">{list.length} entri</Badge>
+                        <Badge variant="secondary">{plural(list.length, "entry", "entries")}</Badge>
                         <Button onClick={() => openAddFor(p)} className="bg-blue-600 hover:bg-blue-700">
-                          <Plus className="w-4 h-4 mr-2" /> Tambah Pendapatan
+                          <Plus className="w-4 h-4 mr-2" /> Add income
                         </Button>
                       </div>
                     </CardHeader>
                     <div className="px-4 py-3 border-t bg-muted/30">
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                         <div className="text-center p-3 bg-white rounded-lg border">
-                          <div className="text-xs text-muted-foreground">Total Pendapatan</div>
+                          <div className="text-xs text-muted-foreground">Total income</div>
                           <div className="text-lg font-bold text-blue-600">{formatCurrency(total)}</div>
                         </div>
                         <div className="text-center p-3 bg-white rounded-lg border">
-                          <div className="text-xs text-muted-foreground">Jumlah Entri</div>
+                          <div className="text-xs text-muted-foreground">Entries</div>
                           <div className="text-lg font-bold">{list.length}</div>
                         </div>
                         <div className="text-center p-3 bg-white rounded-lg border col-span-2 md:col-span-1">
-                          <div className="text-xs text-muted-foreground">Rata-rata/Entri</div>
+                          <div className="text-xs text-muted-foreground">Average/entry</div>
                           <div className="text-lg font-bold">{formatCurrency(avg)}</div>
                         </div>
                       </div>
                     </div>
                     <CardContent className="min-w-0">
                       {list.length === 0 ? (
-                        <p className="text-muted-foreground">Belum ada pendapatan untuk periode ini.</p>
+                        <p className="text-muted-foreground">No income in this period yet.</p>
                       ) : (
                         <div className="space-y-3">
                           {list.map((e) => (
                             <div key={e.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded-lg border">
                               <div className="min-w-0">
                                 <div className="font-medium truncate">{e.customerName}</div>
-                                <div className="text-xs text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis">{e.date.toLocaleDateString("id-ID")} {e.createdByName ? `• ${e.createdByName}` : ""}</div>
+                                <div className="text-xs text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis">{e.date.toLocaleDateString("en-GB")} {e.createdByName ? `• ${e.createdByName}` : ""}</div>
                               </div>
                               <div className="flex items-center gap-2 flex-wrap sm:self-end sm:justify-end">
                                 <div className="text-right mr-0 sm:mr-2 min-w-[140px]">
@@ -183,7 +184,7 @@ function PendapatanContent() {
                                   Edit
                                 </Button>
                                 <Button variant="destructive" size="sm" className="w-full sm:w-auto" onClick={() => handleDeleteIncome(e.id, p)}>
-                                  Hapus
+                                  Delete
                                 </Button>
                               </div>
                             </div>

@@ -23,7 +23,7 @@ export class PeriodsService {
   // Check if user is authenticated via Firebase
   private static checkAuth() {
     if (!auth?.currentUser) {
-      throw new Error("User tidak terautentikasi. Silakan login terlebih dahulu.")
+      throw new Error("You are not logged in. Log in first.")
     }
     return auth.currentUser
   }
@@ -89,11 +89,11 @@ export class PeriodsService {
       console.error("Error creating period:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk membuat periode. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to create a period. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal membuat periode baru: ${error.message}`)
+        throw new Error(`Could not create the period: ${error.message}`)
       }
-      throw new Error("Gagal membuat periode baru")
+      throw new Error("Could not create the period")
     }
   }
 
@@ -133,9 +133,9 @@ export class PeriodsService {
     } catch (error) {
       console.error("Error getting periods:", error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data periode: ${error.message}`)
+        throw new Error(`Could not load periods: ${error.message}`)
       }
-      throw new Error("Gagal mengambil data periode")
+      throw new Error("Could not load periods")
     }
   }
 
@@ -174,9 +174,9 @@ export class PeriodsService {
     } catch (error) {
       console.error("Error getting period:", error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data periode: ${error.message}`)
+        throw new Error(`Could not load periods: ${error.message}`)
       }
-      throw new Error("Gagal mengambil data periode")
+      throw new Error("Could not load periods")
     }
   }
 
@@ -205,11 +205,11 @@ export class PeriodsService {
       console.error("Error updating period:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk mengupdate periode. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to update this period. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal mengupdate periode: ${error.message}`)
+        throw new Error(`Could not update the period: ${error.message}`)
       }
-      throw new Error("Gagal mengupdate periode")
+      throw new Error("Could not update the period")
     }
   }
 
@@ -232,11 +232,11 @@ export class PeriodsService {
       console.error("Error deleting period:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk menghapus periode. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to delete this period. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal menghapus periode: ${error.message}`)
+        throw new Error(`Could not delete the period: ${error.message}`)
       }
-      throw new Error("Gagal menghapus periode")
+      throw new Error("Could not delete the period")
     }
   }
 
@@ -258,9 +258,9 @@ export class PeriodsService {
     } catch (error) {
       console.error("Error toggling period active:", error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengubah status periode: ${error.message}`)
+        throw new Error(`Could not change the period status: ${error.message}`)
       }
-      throw new Error("Gagal mengubah status periode")
+      throw new Error("Could not change the period status")
     }
   }
 
@@ -319,11 +319,11 @@ export class PeriodsService {
       console.error("Error adding item:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk menambahkan data customer. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to add customer data. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal menambahkan data customer: ${error.message}`)
+        throw new Error(`Could not add the customer data: ${error.message}`)
       }
-      throw new Error("Gagal menambahkan data customer")
+      throw new Error("Could not add the customer data")
     }
   }
 
@@ -390,11 +390,11 @@ export class PeriodsService {
       console.error("Error updating item:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk mengupdate data customer. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to update customer data. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal mengupdate data customer: ${error.message}`)
+        throw new Error(`Could not update the customer data: ${error.message}`)
       }
-      throw new Error("Gagal mengupdate data customer")
+      throw new Error("Could not update the customer data")
     }
   }
 
@@ -428,11 +428,11 @@ export class PeriodsService {
       console.error("Error deleting item:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk menghapus data customer. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to delete customer data. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal menghapus data customer: ${error.message}`)
+        throw new Error(`Could not delete the customer data: ${error.message}`)
       }
-      throw new Error("Gagal menghapus data customer")
+      throw new Error("Could not delete the customer data")
     }
   }
 
@@ -476,9 +476,9 @@ export class PeriodsService {
     } catch (error) {
       console.error("Error getting period items:", error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data customer: ${error.message}`)
+        throw new Error(`Could not load the customer data: ${error.message}`)
       }
-      throw new Error("Gagal mengambil data customer")
+      throw new Error("Could not load the customer data")
     }
   }
 
@@ -598,11 +598,11 @@ export class PeriodsService {
       console.error("Error adding customer with items:", error)
       if (error instanceof Error) {
         if (error.message.includes("permission-denied") || error.message.includes("Missing or insufficient permissions")) {
-          throw new Error("Tidak memiliki izin untuk menambahkan data customer. Pastikan Anda sudah login dan memiliki akses yang tepat.")
+          throw new Error("You do not have permission to add customer data. Check that you are logged in with the right access.")
         }
-        throw new Error(`Gagal menambahkan data customer: ${error.message}`)
+        throw new Error(`Could not add the customer data: ${error.message}`)
       }
-      throw new Error("Gagal menambahkan data customer")
+      throw new Error("Could not add the customer data")
     }
   }
 
@@ -646,9 +646,9 @@ export class PeriodsService {
     } catch (error) {
       console.error("Error getting periods with refreshed stats:", error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data periode: ${error.message}`)
+        throw new Error(`Could not load periods: ${error.message}`)
       }
-      throw new Error("Gagal mengambil data periode")
+      throw new Error("Could not load periods")
     }
   }
 }

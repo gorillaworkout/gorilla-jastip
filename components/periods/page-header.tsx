@@ -20,8 +20,8 @@ export function PageHeader({
             <Calendar className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg sm:text-xl md:text-2xl font-bold">Periode Jastip</h1>
-            <p className="text-gray-600 text-xs sm:text-sm">Kelola periode dan data customer jastip</p>
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold">Jastip periods</h1>
+            <p className="text-gray-600 text-xs sm:text-sm">Manage jastip periods and customer data</p>
           </div>
         </div>
         
@@ -33,7 +33,7 @@ export function PageHeader({
             className="border-orange-300 text-orange-600 hover:bg-orange-50 mobile-button"
           >
             <RefreshCw className={`w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 ${loading ? 'animate-spin' : ''}`} />
-            <span className="text-xs sm:text-sm">Refresh Statistics</span>
+            <span className="text-xs sm:text-sm">Refresh statistics</span>
           </Button>
           
           <Button 
@@ -41,7 +41,7 @@ export function PageHeader({
             className="bg-blue-500 hover:bg-blue-600 mobile-button"
           >
             <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-            <span className="text-xs sm:text-sm">Buat Periode Baru</span>
+            <span className="text-xs sm:text-sm">Create a new period</span>
           </Button>
         </div>
       </div>

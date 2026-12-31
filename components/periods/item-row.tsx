@@ -37,12 +37,12 @@ export function ItemRow({
                 {item.isPaymentReceived ? (
                   <>
                     <CheckCircle className="w-3 h-3" />
-                    <span>Dibayar</span>
+                    <span>Paid</span>
                   </>
                 ) : (
                   <>
                     <XCircle className="w-3 h-3" />
-                    <span>Belum Dibayar</span>
+                    <span>Unpaid</span>
                   </>
                 )}
               </div>
@@ -56,12 +56,12 @@ export function ItemRow({
         {/* Price Cards - Mobile Stacked, Desktop Horizontal */}
         <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-2">
           <div className="text-center sm:text-right p-2 bg-green-50 rounded border border-green-200">
-            <div className="text-xs text-green-600">Harga Jual</div>
+            <div className="text-xs text-green-600">Selling price</div>
             <div className="font-semibold text-green-700 text-xs sm:text-sm">{formatCurrency(item.sellingPrice)}</div>
           </div>
           
           <div className="text-center sm:text-right p-2 bg-blue-50 rounded border border-blue-200">
-            <div className="text-xs text-blue-600">Harga Beli</div>
+            <div className="text-xs text-blue-600">Buying price</div>
             <div className="font-semibold text-blue-700 text-xs sm:text-sm">{formatYen(item.itemPrice)}</div>
           </div>
           
@@ -88,14 +88,14 @@ export function ItemRow({
           <button
             onClick={() => onEdit(item)}
             className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg flex items-center justify-center"
-            title="Edit Item"
+            title="Edit item"
           >
             <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
           </button>
           <button
             onClick={() => onDelete(item.id)}
             className="p-2 text-red-600 hover:bg-red-50 rounded-lg flex items-center justify-center"
-            title="Delete Item"
+            title="Delete item"
           >
             <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
           </button>

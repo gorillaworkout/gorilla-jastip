@@ -24,7 +24,7 @@ const TEAM = "cina-team";
 const COUNTERS = "cina-counters";
 
 function mustDb() {
-  if (!db) throw new Error("Firestore belum dikonfigurasi");
+  if (!db) throw new Error("Firestore is not configured");
   return db;
 }
 
@@ -160,7 +160,7 @@ export async function getCinaTeam(): Promise<CinaTeamMember[]> {
 export async function addCinaTeamMember(email: string, name: string): Promise<void> {
   const database = mustDb();
   const clean = email.trim().toLowerCase();
-  if (!clean) throw new Error("Email tidak boleh kosong");
+  if (!clean) throw new Error("Email cannot be empty");
   await setDoc(doc(database, TEAM, clean), {
     email: clean,
     name: name.trim(),

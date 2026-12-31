@@ -4,7 +4,7 @@ interface LoadingSpinnerProps {
 }
 
 export function LoadingSpinner({ 
-  message = "Memuat data...", 
+  message = "Loading data...", 
   size = "md" 
 }: LoadingSpinnerProps) {
   const sizeClasses = {

@@ -65,7 +65,7 @@ function PeriodsContent() {
           const [items, totalExpenses] = await Promise.all([
             PeriodsService.getPeriodItems(period.id),
             ExpensesService.getTotalExpensesByPeriod(period.id).catch((err) => {
-              console.error("Gagal ambil pengeluaran periode:", err)
+              console.error("Could not load period expenses:", err)
               return 0
             }),
           ])
@@ -114,7 +114,7 @@ function PeriodsContent() {
       console.log("Statistics refreshed successfully")
     } catch (error) {
       console.error("Error refreshing statistics:", error)
-      alert("Gagal refresh statistics. Silakan coba lagi.")
+      alert("Could not refresh the statistics. Try again.")
     } finally {
       setLoading(false)
     }
@@ -146,7 +146,7 @@ function PeriodsContent() {
   }
 
   const handleDeletePeriod = async (periodId: string) => {
-    if (confirm("Apakah Anda yakin ingin menghapus periode ini?")) {
+    if (confirm("Delete this period?")) {
       try {
         await PeriodsService.deletePeriod(periodId)
         await loadPeriods()
@@ -158,7 +158,7 @@ function PeriodsContent() {
   }
 
   const handleDeleteItem = async (itemId: string) => {
-    if (confirm("Apakah Anda yakin ingin menghapus data customer ini?")) {
+    if (confirm("Delete this customer data?")) {
       try {
         await PeriodsService.deleteItem(itemId)
         await loadPeriods()
@@ -207,7 +207,7 @@ function PeriodsContent() {
   }
 
   const formatDate = (date: Date) => {
-    return new Intl.DateTimeFormat("id-ID", {
+    return new Intl.DateTimeFormat("en-GB", {
       day: "2-digit",
       month: "long",
       year: "numeric",
@@ -237,7 +237,7 @@ function PeriodsContent() {
       <div className="flex min-h-[100dvh] bg-gray-50">
         <Sidebar />
         <main className="flex-1 min-w-0 overflow-auto">
-          <LoadingSpinner message="Memuat data periode..." size="lg" />
+          <LoadingSpinner message="Loading periods..." size="lg" />
         </main>
       </div>
     )
@@ -248,7 +248,7 @@ function PeriodsContent() {
       <Sidebar />
       <main className="flex-1 min-w-0 overflow-auto">
         {/* Mobile header menu */}
-        <MobileHeader title="Periode" />
+        <MobileHeader title="Periods" />
 
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6 md:space-y-8">
           {/* Header */}
@@ -273,7 +273,7 @@ function PeriodsContent() {
                           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                             <span className="font-semibold text-sm sm:text-base truncate">{period.name}</span>
                             <span className={`px-2 py-0.5 text-xs rounded-full w-fit ${period.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
-                              {period.isActive ? 'Aktif' : 'Tidak Aktif'}
+                              {period.isActive ? 'Active' : 'Inactive'}
                             </span>
                           </div>
                           <span className="text-xs text-gray-600 truncate block sm:inline">
@@ -288,22 +288,22 @@ function PeriodsContent() {
                           onClick={(e) => { e.stopPropagation(); handleToggleActive(period.id, !period.isActive) }}
                           className={`px-3 py-2 text-xs rounded border cursor-pointer text-center ${period.isActive ? 'border-orange-300 text-orange-600 hover:bg-orange-50' : 'bg-green-500 text-white hover:bg-green-600'}`}
                         >
-                          {period.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                          {period.isActive ? 'Deactivate' : 'Activate'}
                         </div>
                         <div
                           onClick={(e) => { e.stopPropagation(); handleOpenEditPeriod(period) }}
                           className="px-3 py-2 text-xs rounded border border-blue-300 text-blue-600 hover:bg-blue-50 flex items-center justify-center gap-1 cursor-pointer"
-                          title="Ganti Periode"
+                          title="Edit period"
                         >
                           <Pencil className="w-3 h-3" /> 
-                          <span className="hidden sm:inline">Ganti Periode</span>
+                          <span className="hidden sm:inline">Edit period</span>
                           <span className="sm:hidden">Edit</span>
                         </div>
                         <div
                           onClick={(e) => { e.stopPropagation(); handleDeletePeriod(period.id) }}
                           className="px-3 py-2 text-xs rounded bg-red-500 text-white hover:bg-red-600 cursor-pointer text-center"
                         >
-                          Hapus
+                          Delete
                         </div>
                       </div>
                     </div>
@@ -327,9 +327,9 @@ function PeriodsContent() {
             </Accordion>
           ) : (
             <EmptyState
-              title="Belum ada periode"
-              description="Buat periode pertama untuk mulai tracking bisnis jastip Anda"
-              buttonText="Buat Periode Pertama"
+              title="No periods yet"
+              description="Create your first period to start tracking your jastip business"
+              buttonText="Create your first period"
               onAction={() => setIsCreatePeriodOpen(true)}
             />
           )}

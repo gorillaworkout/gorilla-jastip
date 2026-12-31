@@ -29,7 +29,7 @@ export default function CinaPengaturanPage() {
     try {
       setTeam(await getCinaTeam());
     } catch {
-      setError("Gagal memuat tim. Periksa koneksi lalu coba lagi.");
+      setError("Could not load the team. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -45,7 +45,7 @@ export default function CinaPengaturanPage() {
     e.preventDefault();
     const clean = email.trim().toLowerCase();
     if (!clean || !clean.includes("@")) {
-      setMessage("Masukkan email Gmail yang valid.");
+      setMessage("Enter a valid Gmail address.");
       return;
     }
     setSaving(true);
@@ -54,34 +54,33 @@ export default function CinaPengaturanPage() {
       await addCinaTeamMember(clean, name);
       setEmail("");
       setName("");
-      setMessage(`${clean} ditambahkan ke tim Cina.`);
+      setMessage(`${clean} added to the China team.`);
       await load();
     } catch (cause) {
-      console.error("Gagal menambah tim Cina", cause);
-      setMessage("Gagal menambahkan. Periksa koneksi lalu coba lagi.");
+      console.error("Could not add to the China team", cause);
+      setMessage("Could not add the member. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleRemove(memberEmail: string) {
-    if (!window.confirm(`Hapus ${memberEmail} dari tim Cina?`)) return;
+    if (!window.confirm(`Remove ${memberEmail} from the China team?`)) return;
     try {
       await removeCinaTeamMember(memberEmail);
-      setMessage(`${memberEmail} dihapus dari tim Cina.`);
+      setMessage(`${memberEmail} removed from the China team.`);
       await load();
     } catch {
-      setMessage("Gagal menghapus. Periksa koneksi lalu coba lagi.");
+      setMessage("Could not delete. Check your connection and try again.");
     }
   }
 
   if (!isSuperAdmin) {
     return (
       <div className="rounded-xl border bg-card p-4">
-        <h1 className="text-base font-bold">Pengaturan Tim</h1>
+        <h1 className="text-base font-bold">Team settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Halaman ini hanya untuk super admin (Bayu). Anggota tim tidak perlu
-          mengubah daftar akses.
+          This page is only for the super admin (Bayu). Team members do not need to change the access list.
         </p>
       </div>
     );
@@ -90,10 +89,9 @@ export default function CinaPengaturanPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-base font-bold">Pengaturan Tim</h1>
+        <h1 className="text-base font-bold">Team settings</h1>
         <p className="text-xs text-muted-foreground">
-          Email yang didaftarkan bisa login dengan Google dan langsung masuk
-          workspace Cina. Bayu (super admin) selalu bisa masuk Jepang dan Cina.
+          Emails added here can log in with Google and go straight to the China workspace. Bayu (super admin) can always open both Japan and China.
         </p>
       </div>
 
@@ -103,39 +101,38 @@ export default function CinaPengaturanPage() {
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <form onSubmit={handleAdd} className="space-y-3 rounded-xl border bg-card p-3">
-        <h2 className="text-sm font-bold">Tambah anggota tim</h2>
+        <h2 className="text-sm font-bold">Add a team member</h2>
         <div className="space-y-1.5">
-          <Label>Email Gmail</Label>
+          <Label>Gmail address</Label>
           <Input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@gmail.com"
+            placeholder="name@gmail.com"
             inputMode="email"
             className="h-11"
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Nama (opsional)</Label>
+          <Label>Name (optional)</Label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama anggota tim"
+            placeholder="Team member name"
             className="h-11"
           />
         </div>
         <Button type="submit" disabled={saving} className="h-11 w-full">
-          {saving ? "Menyimpan…" : "Tambahkan ke Tim"}
+          {saving ? "Saving…" : "Add to team"}
         </Button>
       </form>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-bold">Anggota tim Cina ({team.length})</h2>
+        <h2 className="text-sm font-bold">China team members ({team.length})</h2>
         {loading ? (
-          <p className="text-sm text-muted-foreground">Memuat…</p>
+          <p className="text-sm text-muted-foreground">Loading…</p>
         ) : team.length === 0 ? (
           <p className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
-            Belum ada anggota tim. Tambahkan email Gmail tim di atas — mereka
-            bisa langsung login begitu emailnya terdaftar.
+            No team members yet. Add their Gmail address above. They can log in as soon as it is on the list.
           </p>
         ) : (
           team.map((m) => (
@@ -147,7 +144,7 @@ export default function CinaPengaturanPage() {
                 <p className="truncate text-sm font-semibold">{m.name || m.email}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   {m.email}
-                  {m.addedAt ? ` · sejak ${formatTanggal(m.addedAt)}` : ""}
+                  {m.addedAt ? ` · since ${formatTanggal(m.addedAt)}` : ""}
                 </p>
               </div>
               <Button
@@ -156,7 +153,7 @@ export default function CinaPengaturanPage() {
                 className="shrink-0 text-red-600"
                 onClick={() => void handleRemove(m.email)}
               >
-                Hapus
+                Remove
               </Button>
             </div>
           ))
@@ -164,8 +161,7 @@ export default function CinaPengaturanPage() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Catatan: akses tim berlaku setelah rules Firestore terbaru di-publish.
-        Tanpa itu, anggota tim akan ditolak dengan pesan permission-denied.
+        Note: team access works once the latest Firestore rules are published. Without them, team members get a permission-denied message.
       </p>
     </div>
   );

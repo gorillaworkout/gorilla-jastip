@@ -50,13 +50,13 @@ export function AddIncomeModal({ isOpen, onClose, onSubmit, periodId, periodStar
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="w-[95vw] max-w-md mx-auto">
         <DialogHeader>
-          <DialogTitle>Tambah Pendapatan</DialogTitle>
-          <DialogDescription>Pilih tanggal dalam rentang periode</DialogDescription>
+          <DialogTitle>Add income</DialogTitle>
+          <DialogDescription>Choose a date within the period</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Tanggal</Label>
+            <Label>Date</Label>
             <select
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
@@ -64,23 +64,23 @@ export function AddIncomeModal({ isOpen, onClose, onSubmit, periodId, periodStar
             >
               {dayOptions.map((d) => (
                 <option key={d} value={d}>
-                  {new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                  {new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="customerName">Nama Customer</Label>
-            <Input id="customerName" placeholder="Contoh: Budi" value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required />
+            <Label htmlFor="customerName">Customer name</Label>
+            <Input id="customerName" placeholder="Example: Budi" value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="incomeAmount">Jumlah Pendapatan (IDR)</Label>
+            <Label htmlFor="incomeAmount">Income amount (IDR)</Label>
             <Input
               id="incomeAmount"
               type="text"
-              placeholder="Contoh: Rp 2.500.000"
+              placeholder="Example: Rp 2.500.000"
               value={form.incomeAmount ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(Number(form.incomeAmount)) : ''}
               onChange={(e) => {
                 const raw = e.target.value.replace(/[^0-9]/g, '')
@@ -97,16 +97,16 @@ export function AddIncomeModal({ isOpen, onClose, onSubmit, periodId, periodStar
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Catatan (opsional)</Label>
-            <Input id="notes" placeholder="Catatan tambahan" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            <Label htmlFor="notes">Notes (optional)</Label>
+            <Input id="notes" placeholder="Additional notes" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
 
           <div className="flex gap-2 pt-2">
             <Button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700">
-              {loading ? "Menyimpan..." : "Simpan"}
+              {loading ? "Saving..." : "Save"}
             </Button>
             <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

@@ -17,7 +17,7 @@ test("settings only exposes real account information and logout", () => {
   ]) {
     assert.doesNotMatch(source, new RegExp(deadControl))
   }
-  assert.match(source, /Profil Pengguna/)
+  assert.match(source, /User profile/)
   assert.match(source, /Logout/)
 })
 
@@ -37,15 +37,15 @@ test("mobile header and global buttons meet a 44px touch target", () => {
 test("every admin page provides a named compact mobile header", () => {
   const pages = {
     "app/dashboard/page.tsx": "Dashboard",
-    "app/periods/page.tsx": "Periode",
-    "app/pendapatan/page.tsx": "Pendapatan",
-    "app/pengeluaran/page.tsx": "Pengeluaran",
-    "app/monthly-expenses/page.tsx": "Pengeluaran Bulanan",
+    "app/periods/page.tsx": "Periods",
+    "app/pendapatan/page.tsx": "Income",
+    "app/pengeluaran/page.tsx": "Expenses",
+    "app/monthly-expenses/page.tsx": "Monthly expenses",
     "app/analytics/page.tsx": "Analytics",
-    "app/departures/page.tsx": "Keberangkatan",
-    "app/jastipers/manage/page.tsx": "Jastiper",
+    "app/departures/page.tsx": "Departures",
+    "app/jastipers/manage/page.tsx": "Jastipers",
     "app/uangkuh/page.tsx": "Uangkuh",
-    "app/settings/page.tsx": "Pengaturan",
+    "app/settings/page.tsx": "Settings",
   }
   for (const [path, title] of Object.entries(pages)) {
     assert.match(read(path), new RegExp(`<MobileHeader title=["']${title}["']`), path)
@@ -54,7 +54,7 @@ test("every admin page provides a named compact mobile header", () => {
 
 test("dashboard delegates jastiper management to its dedicated page", () => {
   const source = read("app/dashboard/page.tsx")
-  assert.doesNotMatch(source, /Tambah Jastiper/)
+  assert.doesNotMatch(source, /Add Jastiper/)
   assert.doesNotMatch(source, /handleDeleteJastiper/)
   assert.match(source, /\/jastipers\/manage/)
 })

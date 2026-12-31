@@ -16,24 +16,24 @@ function SettingsContent() {
     <div className="flex min-h-[100dvh] bg-muted/20">
       <Sidebar />
       <main className="min-w-0 flex-1 overflow-auto">
-        <MobileHeader title="Pengaturan" />
+        <MobileHeader title="Settings" />
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:px-6 md:py-8">
           <header className="hidden md:block">
-            <h1 className="text-3xl font-bold tracking-tight">Pengaturan</h1>
-            <p className="mt-1 text-muted-foreground">Informasi akun dan akses.</p>
+            <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+            <p className="mt-1 text-muted-foreground">Your account and access.</p>
           </header>
 
           <Card className="shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <User className="h-5 w-5 text-primary" />
-                Profil Pengguna
+                User profile
               </CardTitle>
-              <CardDescription>Akun Google yang sedang aktif.</CardDescription>
+              <CardDescription>The Google account in use.</CardDescription>
             </CardHeader>
             <CardContent className="divide-y rounded-lg border p-0">
               <div className="grid gap-1 p-4 sm:grid-cols-[120px_1fr] sm:items-center">
-                <span className="text-sm text-muted-foreground">Nama</span>
+                <span className="text-sm text-muted-foreground">Name</span>
                 <span className="min-w-0 break-words font-medium">{user?.name || "—"}</span>
               </div>
               <div className="grid gap-1 p-4 sm:grid-cols-[120px_1fr] sm:items-center">
@@ -41,7 +41,7 @@ function SettingsContent() {
                 <span className="min-w-0 break-all font-medium">{user?.email || "—"}</span>
               </div>
               <div className="grid gap-1 p-4 sm:grid-cols-[120px_1fr] sm:items-center">
-                <span className="text-sm text-muted-foreground">Akses</span>
+                <span className="text-sm text-muted-foreground">Access</span>
                 <div><Badge variant="secondary" className="capitalize">{user?.role || "—"}</Badge></div>
               </div>
             </CardContent>
@@ -51,9 +51,9 @@ function SettingsContent() {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <ShieldCheck className="h-5 w-5 text-primary" />
-                Sesi admin
+                Admin session
               </CardTitle>
-              <CardDescription>Keluar setelah selesai menggunakan perangkat bersama.</CardDescription>
+              <CardDescription>Log out when you finish on a shared device.</CardDescription>
             </CardHeader>
             <CardContent>
               <Button variant="destructive" className="w-full sm:w-auto" onClick={logout}>

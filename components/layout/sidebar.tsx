@@ -30,17 +30,17 @@ const navigation = [
     name: "Jastip", 
     icon: DollarSign,
     children: [
-      { name: "Pengeluaran", href: "/pengeluaran", icon: TrendingUp },
-      { name: "Pendapatan", href: "/pendapatan", icon: BarChart3 },
-      { name: "Periode", href: "/periods", icon: Calendar },
+      { name: "Expenses", href: "/pengeluaran", icon: TrendingUp },
+      { name: "Income", href: "/pendapatan", icon: BarChart3 },
+      { name: "Periods", href: "/periods", icon: Calendar },
       { name: "Analytics", href: "/analytics", icon: PieChart },
     ]
   },
-  { name: "Jastiper", href: "/jastipers/manage", icon: Users },
-  { name: "Keberangkatan", href: "/departures", icon: Plane },
-  { name: "Pengeluaran Bulanan", href: "/monthly-expenses", icon: TrendingUp },
+  { name: "Jastipers", href: "/jastipers/manage", icon: Users },
+  { name: "Departures", href: "/departures", icon: Plane },
+  { name: "Monthly expenses", href: "/monthly-expenses", icon: TrendingUp },
   { name: "Uangkuh", href: "/uangkuh", icon: WalletCards },
-  { name: "Pengaturan", href: "/settings", icon: Settings }
+  { name: "Settings", href: "/settings", icon: Settings }
 ]
 
 export function Sidebar() {

@@ -8,7 +8,7 @@ import Link from "next/link"
 export default function LoginPage() {
   return (
     <>
-      <Suspense fallback={<BrandedAuthLoading message="Memuat..." />}>
+      <Suspense fallback={<BrandedAuthLoading message="Loading..." />}>
         <RoleRedirect />
       </Suspense>
       <div className="h-screen relative bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 overflow-hidden">
@@ -59,13 +59,13 @@ export default function LoginPage() {
               <h1 className="text-5xl font-bold text-white mb-3 tracking-tight bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
                 JastipdiGW
               </h1>
-              <p className="text-blue-200 text-lg font-medium mb-2">Admin Dashboards</p>
-              <p className="text-blue-300/70 text-sm">Masuk ke panel administrasi</p>
+              <p className="text-blue-200 text-lg font-medium mb-2">Admin dashboard</p>
+              <p className="text-blue-300/70 text-sm">Sign in to the admin panel</p>
             </div>
 
             {/* Login form - integrated design */}
             <div className="space-y-4">
-              <Suspense fallback={<p className="text-center text-blue-200 text-sm">Memuat form login...</p>}>
+              <Suspense fallback={<p className="text-center text-blue-200 text-sm">Loading the login form...</p>}>
                 <LoginForm />
               </Suspense>
             </div>
@@ -79,7 +79,7 @@ export default function LoginPage() {
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                Kembali ke Home
+                Back to home
               </Link>
             </div>
 

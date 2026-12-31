@@ -70,7 +70,7 @@ export class TripsService {
       })) as DepartureTrip[]
     } catch (error) {
       console.error("Error getting trips:", error)
-      throw new Error("Gagal mengambil data trip")
+      throw new Error("Could not load trips")
     }
   }
 
@@ -95,7 +95,7 @@ export class TripsService {
       })) as DepartureTrip[]
     } catch (error) {
       console.error("Error getting trips by status:", error)
-      throw new Error("Gagal mengambil data trip berdasarkan status")
+      throw new Error("Could not load trips by status")
     }
   }
 
@@ -120,7 +120,7 @@ export class TripsService {
       })) as DepartureTrip[]
     } catch (error) {
       console.error("Error getting upcoming trips:", error)
-      throw new Error("Gagal mengambil data trip yang akan datang")
+      throw new Error("Could not load upcoming trips")
     }
   }
 
@@ -144,7 +144,7 @@ export class TripsService {
       return null
     } catch (error) {
       console.error("Error getting trip:", error)
-      throw new Error("Gagal mengambil data trip")
+      throw new Error("Could not load trips")
     }
   }
 
@@ -165,7 +165,7 @@ export class TripsService {
       return docRef.id
     } catch (error) {
       console.error("Error creating trip:", error)
-      throw new Error("Gagal membuat trip baru")
+      throw new Error("Could not create the trip")
     }
   }
 
@@ -183,7 +183,7 @@ export class TripsService {
       })
     } catch (error) {
       console.error("Error updating trip:", error)
-      throw new Error("Gagal mengupdate trip")
+      throw new Error("Could not update the trip")
     }
   }
 
@@ -198,7 +198,7 @@ export class TripsService {
       await deleteDoc(tripRef)
     } catch (error) {
       console.error("Error deleting trip:", error)
-      throw new Error("Gagal menghapus trip")
+      throw new Error("Could not delete the trip")
     }
   }
 
@@ -216,7 +216,7 @@ export class TripsService {
       })
     } catch (error) {
       console.error("Error updating trip status:", error)
-      throw new Error("Gagal mengupdate status trip")
+      throw new Error("Could not update the trip status")
     }
   }
 

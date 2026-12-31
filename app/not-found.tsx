@@ -10,16 +10,16 @@ export default function NotFound() {
           <span className="text-xl font-bold">JastipdiGW</span>
         </div>
         <p className="text-5xl font-extrabold tracking-tight text-blue-400">404</p>
-        <h1 className="mt-3 text-2xl font-bold">Halaman tidak ditemukan</h1>
+        <h1 className="mt-3 text-2xl font-bold">Page not found</h1>
         <p className="mt-3 text-slate-300 text-sm">
-          Alamat yang Anda buka tidak tersedia. Kembali ke beranda untuk mulai titip barang dari Jepang, atau hubungi kami via WhatsApp.
+          This address does not exist. Go back to the home page to order items from Japan, or contact us on WhatsApp.
         </p>
         <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
           <Link
             href="/"
             className="inline-flex items-center justify-center rounded-md bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-medium"
           >
-            Kembali ke Beranda
+            Back to home
           </Link>
           <a
             href="https://wa.me/6287700600208"
@@ -27,7 +27,7 @@ export default function NotFound() {
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center rounded-md border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
           >
-            Hubungi WhatsApp
+            Contact us on WhatsApp
           </a>
         </div>
       </div>

@@ -106,19 +106,19 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="!w-[90vw] !max-w-5xl mx-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">Edit Data Customer</DialogTitle>
+          <DialogTitle className="text-lg sm:text-xl">Edit customer data</DialogTitle>
           <DialogDescription className="text-sm sm:text-base">
-            Edit data customer: <span className="font-semibold text-primary">{item?.customerName}</span>
+            Edit customer data: <span className="font-semibold text-primary">{item?.customerName}</span>
           </DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Customer Name */}
           <div className="space-y-2">
-            <Label htmlFor="editCustomerName" className="text-sm sm:text-base font-medium">Nama Customer *</Label>
+            <Label htmlFor="editCustomerName" className="text-sm sm:text-base font-medium">Customer name *</Label>
             <Input
               id="editCustomerName"
-              placeholder="Masukkan nama customer"
+              placeholder="Enter the customer name"
               value={formData.customerName}
               onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
               required
@@ -128,10 +128,10 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
 
           {/* Item Name */}
           <div className="space-y-2">
-            <Label htmlFor="editItemName" className="text-sm sm:text-base font-medium">Nama Barang *</Label>
+            <Label htmlFor="editItemName" className="text-sm sm:text-base font-medium">Item name *</Label>
             <Input
               id="editItemName"
-              placeholder="Nama barang"
+              placeholder="Item name"
               value={formData.itemName}
               onChange={(e) => setFormData({ ...formData, itemName: e.target.value })}
               required
@@ -145,7 +145,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
               <Label htmlFor="editItemPrice" className="text-sm sm:text-base font-medium">
                 <div className="flex items-center gap-2">
                   <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600" />
-                  Harga Barang (YEN) *
+                  Item price (YEN) *
                 </div>
               </Label>
               <Input
@@ -159,7 +159,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
                 className="h-10 sm:h-12 text-sm sm:text-base"
               />
               <div className="text-xs text-muted-foreground">
-                Harga barang dalam mata uang YEN (Jepang)
+                Item price in Japanese yen
               </div>
             </div>
             
@@ -167,7 +167,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
               <Label htmlFor="editExchangeRate" className="text-sm sm:text-base font-medium">
                 <div className="flex items-center gap-2">
                   <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-green-600" />
-                  Kurs (YEN → IDR) *
+                  Exchange rate (YEN → IDR) *
                 </div>
               </Label>
               <Input
@@ -180,7 +180,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
                 className="h-10 sm:h-12 text-sm sm:text-base"
               />
               <div className="text-xs text-muted-foreground">
-                Contoh: 150 (1 YEN = Rp 150)
+                Example: 150 (1 YEN = Rp 150)
               </div>
             </div>
             
@@ -188,13 +188,13 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
               <Label htmlFor="editSellingPrice" className="text-sm sm:text-base font-medium">
                 <div className="flex items-center gap-2">
                   <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-purple-600" />
-                  Harga Jual (IDR) *
+                  Selling price (IDR) *
                 </div>
               </Label>
               <Input
                 id="editSellingPrice"
                 type="text"
-                placeholder="Contoh: Rp 2.500.000"
+                placeholder="Example: Rp 2.500.000"
                 value={formData.sellingPrice ? formatRupiah(formData.sellingPrice) : ''}
                 onChange={(e) => setFormData({ ...formData, sellingPrice: parseRupiah(e.target.value) })}
                 onBlur={(e) => {
@@ -215,11 +215,11 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
             <div className="p-3 sm:p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border-2 border-blue-200">
               <h5 className="font-semibold text-blue-800 mb-2 sm:mb-3 flex items-center gap-2 text-sm sm:text-base">
                 <Calculator className="w-3 h-3 sm:w-4 sm:h-4" />
-                Preview Perhitungan
+                Calculation preview
               </h5>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 text-xs sm:text-sm">
                 <div className="text-center p-2 sm:p-3 bg-white rounded-lg border">
-                  <div className="text-muted-foreground mb-1">Harga Beli (IDR)</div>
+                  <div className="text-muted-foreground mb-1">Buying price (IDR)</div>
                   <div className="font-bold text-sm sm:text-base text-blue-600">
                     Rp {preview.costInIDR.toLocaleString('id-ID')}
                   </div>
@@ -229,7 +229,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
                 </div>
                 
                 <div className="text-center p-2 sm:p-3 bg-white rounded-lg border">
-                  <div className="text-muted-foreground mb-1">Keuntungan</div>
+                  <div className="text-muted-foreground mb-1">Profit</div>
                   <div className={`font-bold text-sm sm:text-base ${preview.profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     Rp {preview.profit.toLocaleString('id-ID')}
                   </div>
@@ -244,7 +244,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
                     {preview.margin.toFixed(1)}%
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    Keuntungan ÷ Harga Jual
+                    Profit ÷ selling price
                   </div>
                 </div>
               </div>
@@ -257,12 +257,12 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-2 animate-spin" />
-                  Menyimpan...
+                  Saving...
                 </>
               ) : (
                 <>
                   <Save className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                  Simpan Perubahan
+                  Save changes
                 </>
               )}
             </Button>
@@ -273,7 +273,7 @@ export function EditItemModal({ item, isOpen, onClose, onSuccess }: EditItemModa
               className="flex-1 h-10 sm:h-12 text-sm sm:text-base"
             >
               <X className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

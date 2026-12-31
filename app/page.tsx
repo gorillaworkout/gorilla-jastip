@@ -1,5 +1,6 @@
 "use client"
 
+import { plural } from "@/lib/plural"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
@@ -119,7 +120,7 @@ export default function HomePage() {
             name: 'JastipdiGW',
             url: 'https://jastipdigw.com',
             description:
-              'Jasa titip Indonesia ⇄ Jepang dan checkout marketplace Jepang. Cepat, aman, transparan.',
+              'Jastip personal shopping between Indonesia and Japan, plus checkout from Japanese marketplaces. Fast, safe and transparent.',
             areaServed: ['Indonesia', 'Japan'],
             logo: 'https://jastipdigw.gorillaworkout.id/jastipdigw.png',
             image: 'https://jastipdigw.gorillaworkout.id/jastipdigw.png',
@@ -139,12 +140,12 @@ export default function HomePage() {
         </div>
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-16 sm:py-20 md:py-24 lg:py-32 relative">
           <div className="max-w-3xl">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">Jastip Jepang Cepat, Aman, dan Transparan</h1>
-            <p className="mt-4 text-slate-300 text-sm sm:text-base md:text-lg">Titip barang dari Indonesia ke Jepang dan sebaliknya, atau kami bantu checkout dari marketplace Jepang. Harga jujur, update berkala via WhatsApp, pengiriman rapi.</p>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">Fast, safe and transparent jastip from Japan</h1>
+            <p className="mt-4 text-slate-300 text-sm sm:text-base md:text-lg">We bring your items from Japan to Indonesia and back, or check out from Japanese marketplaces for you. Honest prices, regular WhatsApp updates and careful delivery.</p>
             <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3">
               <Button className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto mobile-button" asChild>
                 <a href="https://wa.me/6287700600208" target="_blank" rel="noopener noreferrer">
-                  Titip Barang Sekarang <ArrowRight className="ml-2 h-4 w-4" />
+                  Order now <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
             </div>
@@ -157,25 +158,25 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
             <ShieldCheck className="h-6 w-6 text-blue-400" />
-            <h3 className="mt-3 font-semibold">Aman & Terpercaya</h3>
-            <p className="mt-2 text-slate-300 text-sm">Pembayaran aman, proses jelas, dan komunikasi transparan setiap langkah.</p>
+            <h3 className="mt-3 font-semibold">Safe & trusted</h3>
+            <p className="mt-2 text-slate-300 text-sm">Safe payment, a clear process and open communication at every step.</p>
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
             <Clock className="h-6 w-6 text-blue-400" />
-            <h3 className="mt-3 font-semibold">Cepat & Tepat Waktu</h3>
-            <p className="mt-2 text-slate-300 text-sm">Estimasi waktu yang realistis dan update status manual via WhatsApp tiap tahap.</p>
+            <h3 className="mt-3 font-semibold">Fast & on time</h3>
+            <p className="mt-2 text-slate-300 text-sm">Realistic time estimates and a personal WhatsApp update at each stage.</p>
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
             <Sparkles className="h-6 w-6 text-blue-400" />
-            <h3 className="mt-3 font-semibold">Layanan Dua Arah (ID ⇄ JP)</h3>
-            <p className="mt-2 text-slate-300 text-sm">Titip barang Indonesia → Jepang dan sebaliknya. Checkout marketplace Jepang tetap tersedia.</p>
+            <h3 className="mt-3 font-semibold">Both directions (ID ⇄ JP)</h3>
+            <p className="mt-2 text-slate-300 text-sm">Items from Indonesia → Japan and back. Checkout from Japanese marketplaces is available too.</p>
           </div>
         </div>
       </section>
 
           {/* Brands we can buy */}
       <section className="max-w-7xl mx-auto px-6 pb-16">
-        <h2 className="text-2xl font-bold mb-4">Brand yang bisa kami belikan</h2>
+        <h2 className="text-2xl font-bold mb-4">Brands we can buy for you</h2>
         <div
           className="relative rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
           onMouseEnter={() => {
@@ -241,22 +242,22 @@ export default function HomePage() {
       
       {/* How it works */}
       <section className="max-w-7xl mx-auto px-6 pb-16">
-        <h2 className="text-2xl font-bold">Cara Kerja</h2>
+        <h2 className="text-2xl font-bold">How it works</h2>
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="rounded-lg border border-slate-800 p-6 bg-slate-900/40">
             <span className="text-blue-400 font-semibold">01</span>
-            <h3 className="mt-2 font-semibold">Kirim Detail</h3>
-            <p className="text-slate-300 text-sm">Kirim link/produk yang diinginkan beserta spesifikasi dan kuantitas.</p>
+            <h3 className="mt-2 font-semibold">Send the details</h3>
+            <p className="text-slate-300 text-sm">Send the link or product you want, with its specifications and quantity.</p>
           </div>
           <div className="rounded-lg border border-slate-800 p-6 bg-slate-900/40">
             <span className="text-blue-400 font-semibold">02</span>
-            <h3 className="mt-2 font-semibold">Konfirmasi & Checkout</h3>
-            <p className="text-slate-300 text-sm">Kami hitungkan biaya, konfirmasi, lalu bantu checkout dari Jepang.</p>
+            <h3 className="mt-2 font-semibold">Confirm & check out</h3>
+            <p className="text-slate-300 text-sm">We calculate the cost, confirm with you, then check out from Japan.</p>
           </div>
           <div className="rounded-lg border border-slate-800 p-6 bg-slate-900/40">
             <span className="text-blue-400 font-semibold">03</span>
-            <h3 className="mt-2 font-semibold">Kirim ke Indonesia</h3>
-            <p className="text-slate-300 text-sm">Packing aman dan pengiriman rapi sampai tujuan Anda.</p>
+            <h3 className="mt-2 font-semibold">Ship to Indonesia</h3>
+            <p className="text-slate-300 text-sm">Safe packing and careful delivery to your door.</p>
           </div>
         </div>
       </section>
@@ -272,7 +273,7 @@ export default function HomePage() {
       {/* List Keberangkatanku */}
       <section className="max-w-7xl mx-auto px-6 pb-16">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">List Keberangkatan</h2>
+          <h2 className="text-2xl font-bold">Departures</h2>
           {/* <Button 
             variant="outline" 
             className="border-blue-600 text-blue-400 hover:bg-blue-600 hover:text-white"
@@ -349,7 +350,7 @@ export default function HomePage() {
 
               const formatDate = (dateString: string) => {
                 const date = new Date(dateString);
-                return date.toLocaleDateString('id-ID', { 
+                return date.toLocaleDateString('en-GB', { 
                   day: 'numeric', 
                   month: 'long', 
                   year: 'numeric' 
@@ -387,7 +388,7 @@ export default function HomePage() {
                           ? 'text-blue-400 bg-blue-600/20' 
                           : 'text-slate-400 bg-slate-700'
                       }`}>
-                        {new Date(trip.departureDate).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+                        {new Date(trip.departureDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
                       </div>
                     </div>
                     
@@ -410,22 +411,22 @@ export default function HomePage() {
                       
                       <div className="space-y-2 text-sm">
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400">Berangkat:</span>
+                          <span className="text-slate-400">Departs:</span>
                           <span className="text-white font-medium">{formatDate(trip.departureDate)}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400">Pulang:</span>
+                          <span className="text-slate-400">Returns:</span>
                           <span className="text-white font-medium">{formatDate(trip.returnDate)}</span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400">Durasi:</span>
+                          <span className="text-slate-400">Duration:</span>
                           <span className={`font-medium ${isUpcoming ? 'text-blue-400' : 'text-slate-400'}`}>
-                            {duration} hari
+                            {plural(duration, "day")}
                           </span>
                         </div>
                         {trip.orderDeadline && (
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Deadline Order:</span>
+                            <span className="text-slate-400">Order deadline:</span>
                             <span className="text-white font-medium">{formatDate(trip.orderDeadline)}</span>
                           </div>
                         )}
@@ -454,9 +455,9 @@ export default function HomePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                 </svg>
               </div>
-              <h3 className="text-lg font-semibold text-white mb-2">Belum Ada Trip</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">No trips yet</h3>
               <p className="text-slate-400 text-sm">
-                Saat ini belum ada jadwal keberangkatan yang tersedia.
+                There are no scheduled departures right now.
               </p>
             </div>
           )}
@@ -464,11 +465,11 @@ export default function HomePage() {
 
         <div className="mt-8 text-center">
           <p className="text-slate-400 text-sm mb-4">
-            Ingin tahu jadwal keberangkatan terbaru atau ada pertanyaan tentang trip tertentu?
+            Want the latest departure schedule, or have a question about a trip?
           </p>
           <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
-            <a href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20tanya%20tentang%20jadwal%20keberangkatan%20dan%20order%20jastip" target="_blank" rel="noopener noreferrer">
-              Tanya Jadwal & Order Sekarang
+            <a href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20the%20departure%20schedule%20and%20place%20a%20jastip%20order" target="_blank" rel="noopener noreferrer">
+              Ask about dates & order now
             </a>
           </Button>
         </div>
@@ -494,7 +495,7 @@ export default function HomePage() {
               {galleryImages.map((src, idx) => (
                 <CarouselItem key={`${src}-${idx}`} className="basis-full sm:basis-1/2 md:basis-1/3">
                   <div className="relative aspect-[3/4] w-full max-w-sm mx-auto overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-                    <Image src={src} alt={`Bukti pengiriman ${idx + 1}`} fill className="object-cover" priority={idx === 0} />
+                    <Image src={src} alt={`Delivery proof ${idx + 1}`} fill className="object-cover" priority={idx === 0} />
                   </div>
                 </CarouselItem>
               ))}
@@ -510,22 +511,20 @@ export default function HomePage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-8 md:p-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
-              <h2 className="text-2xl font-bold">Belajar Jastip & Gabung Jadi Jastiper</h2>
+              <h2 className="text-2xl font-bold">Learn jastip & become a jastiper</h2>
               <p className="mt-3 text-slate-300">
-                Ingin belajar cara menjalankan bisnis jastip dari nol, atau langsung bergabung
-                menjadi jastiper di jaringan kami? Kami menyediakan panduan, template perhitungan,
-                dan pendampingan supaya kamu cepat mulai dan aman beroperasi.
+                Want to learn how to run a jastip business from scratch, or join our network as a jastiper? We provide guides, calculation templates and mentoring so you can start quickly and work safely.
               </p>
               <ul className="mt-4 space-y-2 text-slate-300 text-sm">
-                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Materi dasar sampai advanced (sourcing, pricing, workflow)</li>
-                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Template profit, biaya kirim, dan manajemen periode</li>
-                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Akses group & peluang order sebagai jastiper</li>
+                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Basic to advanced material (sourcing, pricing, workflow)</li>
+                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Templates for profit, shipping costs and period management</li>
+                <li className="flex items-start gap-2"><Sparkles className="h-4 w-4 text-blue-400 mt-0.5" /> Group access & order opportunities as a jastiper</li>
               </ul>
             </div>
             <div className="flex w-full md:items-end md:justify-end">
               <Button className="bg-blue-600 hover:bg-blue-700 text-white w-full md:w-auto" asChild>
                 <a href="https://wa.me/6287700600208" target="_blank" rel="noopener noreferrer">
-                  Gabung Jadi Jastiper <ArrowRight className="ml-2 h-4 w-4" />
+                  Become a jastiper <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
             </div>
@@ -540,40 +539,40 @@ export default function HomePage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-green-600/30 bg-green-600/10 px-3 py-1 text-xs text-green-400">
                 <span className="inline-block size-1.5 rounded-full bg-green-400" />
-                Bukan Penipuan • Transparan
+                No scams • Transparent
               </div>
-              <h2 className="mt-3 text-2xl font-bold">Keamanan & Transparansi</h2>
+              <h2 className="mt-3 text-2xl font-bold">Safety & transparency</h2>
               <p className="mt-2 text-slate-300 text-sm">
-                Kami beroperasi secara profesional dan transparan. Setiap transaksi memiliki bukti, dan status pesanan kami kabari manual via WhatsApp tiap tahap. Kami tidak pernah meminta kode OTP atau data sensitif apa pun.
+                We work professionally and openly. Every transaction has proof, and we message you the order status on WhatsApp at each stage. We never ask for OTP codes or any sensitive data.
               </p>
               <ul className="mt-4 space-y-2 text-slate-300 text-sm">
-                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> Bukti pembayaran & pengiriman disediakan</li>
-                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> Komunikasi jelas, estimasi realistis</li>
-                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> Tidak meminta OTP / data rahasia</li>
+                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> Payment & delivery proof provided</li>
+                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> Clear communication, realistic estimates</li>
+                <li className="flex items-start gap-2"><ShieldCheck className="h-4 w-4 text-blue-400 mt-0.5" /> We never ask for OTPs / secret data</li>
               </ul>
               <div className="mt-5">
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
-                  <a href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20konfirmasi%20pembayaran" target="_blank" rel="noopener noreferrer">
-                    Tanya/Verifikasi via WhatsApp <ArrowRight className="ml-2 h-4 w-4" />
+                  <a href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20confirm%20a%20payment" target="_blank" rel="noopener noreferrer">
+                    Ask/verify on WhatsApp <ArrowRight className="ml-2 h-4 w-4" />
                   </a>
                 </Button>
               </div>
             </div>
             <div>
               <div className="rounded-xl border border-slate-700 bg-slate-950 p-5">
-                <div className="text-xs text-slate-400">Pembayaran hanya ke rekening a.n.</div>
+                <div className="text-xs text-slate-400">Pay only to the account in the name of</div>
                 <div className="mt-1 text-lg font-semibold">Bayu Darmawan</div>
                 <div className="mt-4 grid grid-cols-1 gap-3 text-sm">
                   <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
-                    <div className="text-slate-400">Metode Pembayaran</div>
-                    <div className="mt-1 text-slate-200">Transfer Bank / E-Wallet</div>
+                    <div className="text-slate-400">Payment methods</div>
+                    <div className="mt-1 text-slate-200">Bank transfer / e-wallet</div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
-                    <div className="text-slate-400">Konfirmasi</div>
-                    <div className="mt-1 text-slate-200">Kirim bukti transfer via WhatsApp</div>
+                    <div className="text-slate-400">Confirmation</div>
+                    <div className="mt-1 text-slate-200">Send proof of transfer on WhatsApp</div>
                   </div>
                 </div>
-                <p className="mt-4 text-xs text-slate-400">Catatan: Hindari pembayaran ke nama selain di atas.</p>
+                <p className="mt-4 text-xs text-slate-400">Note: do not pay to any name other than the one above.</p>
               </div>
             </div>
           </div>
@@ -585,25 +584,24 @@ export default function HomePage() {
         <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-indigo-600/15 to-blue-600/15 p-8 md:p-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div>
-              <h2 className="text-2xl font-bold">Join Grup Jastip (Live Shopping)</h2>
+              <h2 className="text-2xl font-bold">Join the jastip group (live shopping)</h2>
               <p className="mt-3 text-slate-300 text-sm">
-                Ikuti live shopping pada periode berjalan, lihat update barang secara real-time,
-                dan dapatkan prioritas penawaran. Hanya link resmi yang kami bagikan di sini.
+                Follow live shopping during the current period, see item updates in real time and get priority offers. We only share official links here.
               </p>
               <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-300 text-sm">
-                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Notifikasi stok & diskon cepat</li>
-                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Update foto/video live</li>
-                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Q&A langsung dengan admin</li>
-                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Info estimasi & pengiriman</li>
+                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Quick stock & discount alerts</li>
+                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Live photo/video updates</li>
+                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Direct Q&A with the admin</li>
+                <li className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">Estimate & delivery info</li>
               </ul>
               <div className="mt-6">
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
                   <a href="https://chat.whatsapp.com/EgdUCttb8r68vylNdW5OX1?mode=ems_copy_c" target="_blank" rel="noopener noreferrer">
-                    Masuk Group WhatsApp <ArrowRight className="ml-2 h-4 w-4" />
+                    Join the WhatsApp group <ArrowRight className="ml-2 h-4 w-4" />
                   </a>
                 </Button>
               </div>
-              <p className="mt-3 text-xs text-slate-400">Catatan: Link grup dapat berbeda tiap periode untuk menjaga keamanan.</p>
+              <p className="mt-3 text-xs text-slate-400">Note: the group link may change each period to keep it safe.</p>
             </div>
             <div className="hidden md:block">
               <div className="relative h-56 md:h-64 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
@@ -611,8 +609,8 @@ export default function HomePage() {
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="text-center">
                     <div className="text-sm text-slate-400">Preview</div>
-                    <div className="mt-1 text-xl font-semibold">Live Shopping Periode</div>
-                    <div className="mt-2 text-slate-400 text-xs">Barang, harga, dan status diperbarui saat live berlangsung</div>
+                    <div className="mt-1 text-xl font-semibold">Live shopping period</div>
+                    <div className="mt-2 text-slate-400 text-xs">Items, prices and status are updated during the live session</div>
                   </div>
                 </div>
               </div>
@@ -626,13 +624,13 @@ export default function HomePage() {
         <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 p-8 md:p-10">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h3 className="text-xl font-bold">Siap titip barang dari Jepang?</h3>
-              <p className="text-slate-300">Kirim detail barang yang ingin dititipkan, kami bantu proses dari Jepang.</p>
+              <h3 className="text-xl font-bold">Ready to order from Japan?</h3>
+              <p className="text-slate-300">Send us the details of the items you want and we will handle them from Japan.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
               <Button className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
                 <a href="https://wa.me/6287700600208" target="_blank" rel="noopener noreferrer">
-                  Mulai Titip Sekarang
+                  Start your order
                 </a>
               </Button>
             </div>
@@ -652,8 +650,7 @@ export default function HomePage() {
                 <span className="text-xl font-bold">JastipdiGW</span>
               </div>
               <p className="text-slate-300 text-sm mb-4">
-                Jasa titip barang dari Jepang ke Indonesia dan sebaliknya. 
-                Aman, terpercaya, dan transparan dengan pengalaman bertahun-tahun.
+                Jastip personal shopping from Japan to Indonesia and back. Safe, trusted and transparent, with years of experience.
               </p>
               <div className="flex items-center gap-4">
                 <a
@@ -700,16 +697,16 @@ export default function HomePage() {
 
             {/* Quick Links */}
             <div>
-              <h3 className="font-semibold text-white mb-4">Layanan</h3>
+              <h3 className="font-semibold text-white mb-4">Services</h3>
               <ul className="space-y-2 text-sm text-slate-300">
                 <li>
                   <a 
-                    href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20tanya%20tentang%20layanan%20Jastip%20Jepang" 
+                    href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20the%20Japan%20jastip%20service" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="hover:text-blue-400 transition-colors flex items-center gap-2 group"
                   >
-                    <span>Jastip Jepang</span>
+                    <span>Japan jastip</span>
                     <svg className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -717,12 +714,12 @@ export default function HomePage() {
                 </li>
                 <li>
                   <a 
-                    href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20tanya%20tentang%20layanan%20Checkout%20Marketplace%20Jepang" 
+                    href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20the%20Japanese%20marketplace%20checkout%20service" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="hover:text-blue-400 transition-colors flex items-center gap-2 group"
                   >
-                    <span>Checkout Marketplace</span>
+                    <span>Marketplace checkout</span>
                     <svg className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -730,12 +727,12 @@ export default function HomePage() {
                 </li>
                 <li>
                   <a 
-                    href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20tanya%20tentang%20layanan%20Pengiriman%20Indonesia%20%E2%87%84%20Jepang" 
+                    href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20Indonesia%20%E2%87%84%20Japan%20delivery" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="hover:text-blue-400 transition-colors flex items-center gap-2 group"
                   >
-                    <span>Pengiriman ID ⇄ JP</span>
+                    <span>ID ⇄ JP delivery</span>
                     <svg className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -743,12 +740,12 @@ export default function HomePage() {
                 </li>
                 <li>
                   <a 
-                    href="https://wa.me/6287700600208?text=Halo%20saya%20ingin%20tanya%20tentang%20layanan%20Live%20Shopping" 
+                    href="https://wa.me/6287700600208?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20the%20live%20shopping%20service" 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="hover:text-blue-400 transition-colors flex items-center gap-2 group"
                   >
-                    <span>Live Shopping</span>
+                    <span>Live shopping</span>
                     <svg className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -759,7 +756,7 @@ export default function HomePage() {
                     href="/jastipers"
                     className="hover:text-blue-400 transition-colors flex items-center gap-2 group"
                   >
-                    <span>List Jastiper</span>
+                    <span>Jastiper list</span>
                     <svg className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
@@ -770,7 +767,7 @@ export default function HomePage() {
 
             {/* Contact Info */}
             <div>
-              <h3 className="font-semibold text-white mb-4">Kontak</h3>
+              <h3 className="font-semibold text-white mb-4">Contact</h3>
               <ul className="space-y-2 text-sm text-slate-300">
                 <li className="flex items-center gap-2">
                   <span className="w-2 h-2 bg-blue-400 rounded-full"></span>

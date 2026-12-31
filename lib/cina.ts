@@ -64,57 +64,57 @@ export const CINA_STATUS_META: Record<
   inquiry: {
     label: "Inquiry",
     badge: "bg-slate-100 text-slate-700",
-    hint: "Permintaan masuk, belum dibuat quotation.",
+    hint: "Request received, no quotation yet.",
   },
   quotation: {
     label: "Quotation",
     badge: "bg-sky-100 text-sky-800",
-    hint: "Quotation dikirim, menunggu keputusan pelanggan.",
+    hint: "Quotation sent, waiting for the customer to decide.",
   },
   menunggu_pembayaran: {
-    label: "Menunggu Pembayaran",
+    label: "Awaiting payment",
     badge: "bg-amber-100 text-amber-800",
-    hint: "Order dikonfirmasi, menunggu pelanggan bayar (prepayment).",
+    hint: "Order confirmed, waiting for the customer to pay (prepayment).",
   },
   dibayar: {
-    label: "Dibayar",
+    label: "Paid",
     badge: "bg-teal-100 text-teal-800",
-    hint: "Pembayaran terverifikasi, siap dibeli.",
+    hint: "Payment verified, ready to buy.",
   },
   dibeli: {
-    label: "Dibeli di Cina",
+    label: "Bought in China",
     badge: "bg-violet-100 text-violet-800",
-    hint: "Sudah dibeli ke supplier Cina.",
+    hint: "Bought from the supplier in China.",
   },
   dikirim_cina: {
-    label: "Dikirim dari Cina",
+    label: "Shipped from China",
     badge: "bg-indigo-100 text-indigo-800",
-    hint: "Paket dalam perjalanan Cina–Indonesia.",
+    hint: "Package on its way from China to Indonesia.",
   },
   diterima_id: {
-    label: "Diterima di Indonesia",
+    label: "Received in Indonesia",
     badge: "bg-cyan-100 text-cyan-800",
-    hint: "Paket konsolidasi tiba, menunggu verifikasi.",
+    hint: "Consolidated package arrived, waiting to be checked.",
   },
   sortir_repack: {
-    label: "Sortir & Repack",
+    label: "Sort & repack",
     badge: "bg-orange-100 text-orange-800",
-    hint: "Dicek, disortir, dan di-repack per pelanggan.",
+    hint: "Checked, sorted and repacked per customer.",
   },
   dikirim_kurir: {
-    label: "Dikirim Kurir",
+    label: "Sent by courier",
     badge: "bg-blue-100 text-blue-800",
-    hint: "Paket diserahkan ke kurir domestik.",
+    hint: "Package handed to the domestic courier.",
   },
   selesai: {
-    label: "Selesai",
+    label: "Completed",
     badge: "bg-emerald-100 text-emerald-800",
-    hint: "Pesanan selesai.",
+    hint: "Order completed.",
   },
   bermasalah: {
-    label: "Bermasalah",
+    label: "Problem",
     badge: "bg-red-100 text-red-800",
-    hint: "Hilang, rusak, salah barang, atau komplain — perlu tindak lanjut.",
+    hint: "Lost, damaged, wrong item or complaint. Needs follow-up.",
   },
 };
 
@@ -146,7 +146,7 @@ export function formatTanggal(value: unknown): string {
     if (typeof seconds === "number") date = new Date(seconds * 1000);
   }
   if (!date) return "-";
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

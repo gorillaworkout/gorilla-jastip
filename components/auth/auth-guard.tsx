@@ -23,11 +23,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
   }, [user, loading, router, pathname])
 
   if (loading) {
-    return <BrandedAuthLoading message="Memverifikasi akses..." />
+    return <BrandedAuthLoading message="Checking access..." />
   }
 
   if (!user) {
-    return <BrandedAuthLoading message="Mengalihkan ke halaman login..." />
+    return <BrandedAuthLoading message="Redirecting to login..." />
   }
 
   return <>{children}</>

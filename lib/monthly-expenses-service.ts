@@ -32,17 +32,17 @@ export interface ExpenseCategory {
 }
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
-  { id: 'kos', name: 'Kos', color: '#3B82F6', icon: '🏠' },
-  { id: 'jajan', name: 'Jajan', color: '#10B981', icon: '🍔' },
+  { id: 'kos', name: 'Rent', color: '#3B82F6', icon: '🏠' },
+  { id: 'jajan', name: 'Snacks', color: '#10B981', icon: '🍔' },
   { id: 'coffeeshop', name: 'Coffee Shop', color: '#8B5CF6', icon: '☕' },
-  { id: 'makan', name: 'Makan', color: '#10B981', icon: '🍔' },
-  { id: 'utang', name: 'Utang', color: '#EF4444', icon: '💳' },
+  { id: 'makan', name: 'Food', color: '#10B981', icon: '🍔' },
+  { id: 'utang', name: 'Debt', color: '#EF4444', icon: '💳' },
   { id: 'transport', name: 'Transport', color: '#F59E0B', icon: '🚗' },
   { id: 'shopping', name: 'Shopping', color: '#EC4899', icon: '🛍️' },
   { id: 'entertainment', name: 'Entertainment', color: '#06B6D4', icon: '🎬' },
   { id: 'health', name: 'Health', color: '#84CC16', icon: '💊' },
   { id: 'education', name: 'Education', color: '#6366F1', icon: '📚' },
-  { id: 'other', name: 'Lainnya', color: '#6B7280', icon: '📌' },
+  { id: 'other', name: 'Other', color: '#6B7280', icon: '📌' },
 ]
 
 export class MonthlyExpensesService {
@@ -51,7 +51,7 @@ export class MonthlyExpensesService {
   // Check if Firebase is available
   private checkFirebase(): Firestore {
     if (!db) {
-      throw new Error('Firebase tidak tersedia. Pastikan konfigurasi Firebase sudah benar.')
+      throw new Error('Firebase is not available. Check the Firebase configuration.')
     }
     
     return db
@@ -61,11 +61,11 @@ export class MonthlyExpensesService {
   async addExpense(expense: Omit<MonthlyExpense, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     try {
       const firestoreDb = this.checkFirebase()
-      if (!auth?.currentUser) throw new Error('User tidak terautentikasi. Silakan login.')
-      if (!expense.name?.trim()) throw new Error('Nama pengeluaran wajib diisi.')
-      if (!Number.isFinite(expense.amount) || expense.amount <= 0) throw new Error('Nominal harus angka lebih dari 0.')
-      if (!EXPENSE_CATEGORIES.some((c) => c.id === expense.category)) throw new Error('Kategori tidak valid.')
-      if (!(expense.date instanceof Date) || Number.isNaN(expense.date.getTime())) throw new Error('Tanggal tidak valid.')
+      if (!auth?.currentUser) throw new Error('You are not logged in. Log in first.')
+      if (!expense.name?.trim()) throw new Error('Expense name is required.')
+      if (!Number.isFinite(expense.amount) || expense.amount <= 0) throw new Error('Amount must be a number greater than 0.')
+      if (!EXPENSE_CATEGORIES.some((c) => c.id === expense.category)) throw new Error('Invalid category.')
+      if (!(expense.date instanceof Date) || Number.isNaN(expense.date.getTime())) throw new Error('Invalid date.')
       
       const docRef = await addDoc(collection(firestoreDb, this.collectionName), {
         ...expense,
@@ -76,9 +76,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error adding expense:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal menambahkan pengeluaran: ${error.message}`)
+        throw new Error(`Could not add the expense: ${error.message}`)
       }
-      throw new Error('Gagal menambahkan pengeluaran')
+      throw new Error('Could not add the expense')
     }
   }
 
@@ -109,9 +109,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error getting current month expenses:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data pengeluaran bulan ini: ${error.message}`)
+        throw new Error(`Could not load expenses for this month: ${error.message}`)
       }
-      throw new Error('Gagal mengambil data pengeluaran bulan ini')
+      throw new Error('Could not load expenses for this month')
     }
   }
 
@@ -141,9 +141,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error getting month expenses:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil data pengeluaran: ${error.message}`)
+        throw new Error(`Could not load expenses: ${error.message}`)
       }
-      throw new Error('Gagal mengambil data pengeluaran')
+      throw new Error('Could not load expenses')
     }
   }
 
@@ -169,11 +169,11 @@ export class MonthlyExpensesService {
   async updateExpense(id: string, updates: Partial<MonthlyExpense>): Promise<void> {
     try {
       const firestoreDb = this.checkFirebase()
-      if (!auth?.currentUser) throw new Error('User tidak terautentikasi. Silakan login.')
+      if (!auth?.currentUser) throw new Error('You are not logged in. Log in first.')
       // Jangan biarkan createdAt/id ditimpa lewat updates.
       const { id: _id, createdAt: _createdAt, ...safeUpdates } = updates
-      if (safeUpdates.amount !== undefined && (!Number.isFinite(safeUpdates.amount) || safeUpdates.amount <= 0)) throw new Error('Nominal harus angka lebih dari 0.')
-      if (safeUpdates.category !== undefined && !EXPENSE_CATEGORIES.some((c) => c.id === safeUpdates.category)) throw new Error('Kategori tidak valid.')
+      if (safeUpdates.amount !== undefined && (!Number.isFinite(safeUpdates.amount) || safeUpdates.amount <= 0)) throw new Error('Amount must be a number greater than 0.')
+      if (safeUpdates.category !== undefined && !EXPENSE_CATEGORIES.some((c) => c.id === safeUpdates.category)) throw new Error('Invalid category.')
       
       const docRef = doc(firestoreDb, this.collectionName, id)
       await updateDoc(docRef, {
@@ -183,9 +183,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error updating expense:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengupdate pengeluaran: ${error.message}`)
+        throw new Error(`Could not update the expense: ${error.message}`)
       }
-      throw new Error('Gagal mengupdate pengeluaran')
+      throw new Error('Could not update the expense')
     }
   }
 
@@ -193,16 +193,16 @@ export class MonthlyExpensesService {
   async deleteExpense(id: string): Promise<void> {
     try {
       const firestoreDb = this.checkFirebase()
-      if (!auth?.currentUser) throw new Error('User tidak terautentikasi. Silakan login.')
+      if (!auth?.currentUser) throw new Error('You are not logged in. Log in first.')
       
       const docRef = doc(firestoreDb, this.collectionName, id)
       await deleteDoc(docRef)
     } catch (error) {
       console.error('Error deleting expense:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal menghapus pengeluaran: ${error.message}`)
+        throw new Error(`Could not delete the expense: ${error.message}`)
       }
-      throw new Error('Gagal menghapus pengeluaran')
+      throw new Error('Could not delete the expense')
     }
   }
 
@@ -228,9 +228,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error getting category stats:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal mengambil statistik kategori: ${error.message}`)
+        throw new Error(`Could not load category statistics: ${error.message}`)
       }
-      throw new Error('Gagal mengambil statistik kategori')
+      throw new Error('Could not load category statistics')
     }
   }
 
@@ -244,9 +244,9 @@ export class MonthlyExpensesService {
     } catch (error) {
       console.error('Error getting total expenses:', error)
       if (error instanceof Error) {
-        throw new Error(`Gagal menghitung total pengeluaran: ${error.message}`)
+        throw new Error(`Could not calculate total expenses: ${error.message}`)
       }
-      throw new Error('Gagal menghitung total pengeluaran')
+      throw new Error('Could not calculate total expenses')
     }
   }
 }

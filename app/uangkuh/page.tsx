@@ -254,13 +254,9 @@ function UangkuhContent() {
   // Notifikasi dan menu samping di HP dirender di luar halaman ini, jadi temanya dipasang di body
   useEffect(() => {
     const classes = uangkuhTheme.split(" ")
-    const root = document.documentElement
-    const language = root.lang
     document.body.classList.add(...classes)
-    root.lang = "en"
     return () => {
       document.body.classList.remove(...classes)
-      root.lang = language
     }
   }, [])
 

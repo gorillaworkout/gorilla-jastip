@@ -54,10 +54,10 @@ export default function CinaDashboardPage() {
       })
       .catch((err) => {
         console.error("cina dashboard load error", err);
-        const code = (err as { code?: string } | null)?.code ?? "tidak diketahui";
+        const code = (err as { code?: string } | null)?.code ?? "unknown";
         if (active)
           setError(
-            `Gagal memuat pesanan. (kode: ${code}) Periksa koneksi dan pastikan rules Firestore terbaru sudah di-publish.`,
+            `Could not load orders. (code: ${code}) Check your connection and that the latest Firestore rules are published.`,
           );
       })
       .finally(() => {
@@ -88,7 +88,7 @@ export default function CinaDashboardPage() {
   const untungBersih = pemasukan - modal - totalBiaya;
 
   if (loading) {
-    return <p className="py-12 text-center text-sm text-muted-foreground">Memuat…</p>;
+    return <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>;
   }
 
   if (error) {
@@ -99,54 +99,53 @@ export default function CinaDashboardPage() {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Total Pesanan</p>
+          <p className="text-xs text-muted-foreground">Total orders</p>
           <p className="mt-1 text-2xl font-black">{orders.length}</p>
         </div>
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Menunggu Pembayaran</p>
+          <p className="text-xs text-muted-foreground">Awaiting payment</p>
           <p className="mt-1 text-2xl font-black">{count("menunggu_pembayaran")}</p>
         </div>
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Bermasalah</p>
+          <p className="text-xs text-muted-foreground">Problem</p>
           <p className="mt-1 text-2xl font-black text-red-600">{count("bermasalah")}</p>
         </div>
         <div className="rounded-xl border bg-card p-3">
-          <p className="text-xs text-muted-foreground">Selesai</p>
+          <p className="text-xs text-muted-foreground">Completed</p>
           <p className="mt-1 text-2xl font-black text-emerald-600">{count("selesai")}</p>
         </div>
       </div>
 
       <section className="space-y-1.5 rounded-xl border bg-card p-3">
-        <h2 className="text-sm font-bold">Money Tracker</h2>
+        <h2 className="text-sm font-bold">Money tracker</h2>
         <div className="flex justify-between text-sm">
-          <span>Total pemasukan</span>
+          <span>Total income</span>
           <span>{formatRupiah(pemasukan)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span>Total modal barang</span>
+          <span>Total item cost</span>
           <span>{formatRupiah(modal)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span>Total ongkir dan biaya</span>
+          <span>Total shipping and fees</span>
           <span>{formatRupiah(totalBiaya)}</span>
         </div>
         <div className="flex justify-between border-t pt-1.5 text-sm font-bold">
-          <span>Total untung bersih</span>
+          <span>Total net profit</span>
           <span className={untungBersih < 0 ? "text-red-600" : "text-emerald-700"}>
             {formatRupiah(untungBersih)}
           </span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Dihitung dari pesanan yang tampil (maks 200). Pesanan tanpa harga jual/beli tidak masuk
-          pemasukan/modal.
+          Calculated from the orders shown (max 200). Orders without a selling or buying price are left out of income and cost.
         </p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-bold">Perlu Tindakan</h2>
+        <h2 className="text-sm font-bold">Needs action</h2>
         {perluTindakan.length === 0 ? (
           <p className="rounded-xl border bg-card p-3 text-sm text-muted-foreground">
-            Tidak ada pesanan yang perlu tindakan.
+            No orders need action.
           </p>
         ) : (
           perluTindakan.map((o) => <OrderRow key={o.id} order={o} />)
@@ -155,19 +154,19 @@ export default function CinaDashboardPage() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">Terbaru</h2>
+          <h2 className="text-sm font-bold">Latest</h2>
           <Link href="/cina/pesanan" className="text-xs font-semibold text-primary">
-            Lihat semua &rarr;
+            See all &rarr;
           </Link>
         </div>
         {terbaru.length === 0 ? (
           <div className="rounded-xl border bg-card p-4 text-center">
-            <p className="text-sm text-muted-foreground">Belum ada pesanan.</p>
+            <p className="text-sm text-muted-foreground">No orders yet.</p>
             <Link
               href="/cina/pesanan/baru"
               className="mt-3 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
             >
-              Buat pesanan pertama
+              Create the first order
             </Link>
           </div>
         ) : (

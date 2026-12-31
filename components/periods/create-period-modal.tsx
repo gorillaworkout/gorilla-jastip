@@ -45,10 +45,10 @@ export function CreatePeriodModal({
             </div>
             <div>
               <DialogTitle className="text-lg font-bold">
-                Buat Periode Baru
+                Create a new period
               </DialogTitle>
               <DialogDescription>
-                Buat periode baru untuk tracking bisnis jastip
+                Create a new period to track your jastip business
               </DialogDescription>
             </div>
           </div>
@@ -56,10 +56,10 @@ export function CreatePeriodModal({
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Nama Periode</Label>
+            <Label htmlFor="name">Period name</Label>
             <Input
               id="name"
-              placeholder="Contoh: Periode September 2024"
+              placeholder="Example: September 2024 period"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               required
@@ -68,7 +68,7 @@ export function CreatePeriodModal({
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="startDate">Tanggal Mulai</Label>
+              <Label htmlFor="startDate">Start date</Label>
               <Input
                 id="startDate"
                 type="date"
@@ -78,7 +78,7 @@ export function CreatePeriodModal({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="endDate">Tanggal Selesai</Label>
+              <Label htmlFor="endDate">End date</Label>
               <Input
                 id="endDate"
                 type="date"
@@ -100,7 +100,7 @@ export function CreatePeriodModal({
               ) : (
                 <Plus className="w-4 h-4 mr-2" />
               )}
-              Buat Periode
+              Create period
             </Button>
             
             <Button 
@@ -109,7 +109,7 @@ export function CreatePeriodModal({
               onClick={handleClose} 
               className="flex-1"
             >
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

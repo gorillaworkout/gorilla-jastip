@@ -1,5 +1,7 @@
 "use client"
 
+import { plural } from "@/lib/plural"
+import { expenseCategoryLabel } from "@/lib/expense-category"
 import { useEffect, useState, useMemo } from "react"
 import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
@@ -35,7 +37,7 @@ function formatDateISO(d: Date) {
 }
 
 function formatDateDisplay(date: Date) {
-  return date.toLocaleDateString("id-ID", { 
+  return date.toLocaleDateString("en-GB", { 
     weekday: "long", 
     year: "numeric", 
     month: "long", 
@@ -78,7 +80,7 @@ function PengeluaranContent() {
       const dateStr = formatDateISO(cur)
       dates.push({
         value: dateStr,
-        label: cur.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+        label: cur.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
       })
       cur.setDate(cur.getDate() + 1)
     }
@@ -196,15 +198,15 @@ function PengeluaranContent() {
       
       setIsAddOpen(false)
       toast({
-        title: "Berhasil!",
-        description: "Pengeluaran berhasil ditambahkan.",
+        title: "Done",
+        description: "Expense added.",
         variant: "default",
       })
     } catch (error) {
       console.error("Error adding expense:", error)
       toast({
         title: "Error",
-        description: "Gagal menambahkan pengeluaran. Silakan coba lagi.",
+        description: "Could not add the expense. Try again.",
         variant: "destructive",
       })
     }
@@ -244,22 +246,22 @@ function PengeluaranContent() {
       setIsEditOpen(false)
       setSelectedExpense(null)
       toast({
-        title: "Berhasil!",
-        description: "Pengeluaran berhasil diperbarui.",
+        title: "Done",
+        description: "Expense updated.",
         variant: "default",
       })
     } catch (error) {
       console.error("Error updating expense:", error)
       toast({
         title: "Error",
-        description: "Gagal memperbarui pengeluaran. Silakan coba lagi.",
+        description: "Could not update the expense. Try again.",
         variant: "destructive",
       })
     }
   }
 
   const handleDeleteExpense = async (expenseId: string, period: Period) => {
-    if (!confirm("Hapus pengeluaran ini?")) return
+    if (!confirm("Delete this expense?")) return
     try {
       await ExpensesService.deleteExpense(expenseId)
       
@@ -271,15 +273,15 @@ function PengeluaranContent() {
       })
       
       toast({
-        title: "Berhasil!",
-        description: "Pengeluaran berhasil dihapus.",
+        title: "Done",
+        description: "Expense deleted.",
         variant: "default",
       })
     } catch (error) {
       console.error("Error deleting expense:", error)
       toast({
         title: "Error",
-        description: "Gagal menghapus pengeluaran. Silakan coba lagi.",
+        description: "Could not delete the expense. Try again.",
         variant: "destructive",
       })
     }
@@ -293,7 +295,7 @@ function PengeluaranContent() {
           <div className="flex items-center justify-center min-h-[60vh] p-6">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Memuat data pengeluaran...</p>
+              <p className="text-muted-foreground">Loading expenses...</p>
             </div>
           </div>
         </main>
@@ -306,7 +308,7 @@ function PengeluaranContent() {
       <Sidebar />
       <main className="flex-1 min-w-0 overflow-auto">
         {/* Mobile header menu */}
-        <MobileHeader title="Pengeluaran" />
+        <MobileHeader title="Expenses" />
 
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6">
           {/* Header */}
@@ -317,8 +319,8 @@ function PengeluaranContent() {
                   <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Pengeluaran</h1>
-                  <p className="text-muted-foreground text-sm sm:text-base">Catat dan kelola pengeluaran harian</p>
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Expenses</h1>
+                  <p className="text-muted-foreground text-sm sm:text-base">Record and manage daily expenses</p>
                 </div>
               </div>
               {selectedPeriodId !== "all" && selectedPeriod && (
@@ -326,7 +328,7 @@ function PengeluaranContent() {
                   onClick={() => openAddFor(selectedPeriod)} 
                   className="bg-blue-500 hover:bg-blue-600 w-full sm:w-auto"
                 >
-                  <Plus className="w-4 h-4 mr-2" /> Tambah Pengeluaran
+                  <Plus className="w-4 h-4 mr-2" /> Add expense
                 </Button>
               )}
             </div>
@@ -338,7 +340,7 @@ function PengeluaranContent() {
                   <div className="flex-1 space-y-2">
                     <label className="text-sm font-medium flex items-center gap-2">
                       <Filter className="w-4 h-4" />
-                      Periode
+                      Period
                     </label>
                     <Select value={selectedPeriodId} onValueChange={(v) => {
                       setSelectedPeriodId(v)
@@ -347,13 +349,13 @@ function PengeluaranContent() {
                       setSelectedDateFilter("all") // Reset date filter when period changes
                     }}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Pilih periode" />
+                        <SelectValue placeholder="Choose a period" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Semua Periode</SelectItem>
+                        <SelectItem value="all">All periods</SelectItem>
                         {periods.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.name} ({p.startDate.toLocaleDateString("id-ID")} - {p.endDate.toLocaleDateString("id-ID")})
+                            {p.name} ({p.startDate.toLocaleDateString("en-GB")} - {p.endDate.toLocaleDateString("en-GB")})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -363,7 +365,7 @@ function PengeluaranContent() {
                   <div className="flex-1 space-y-2">
                     <label className="text-sm font-medium flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
-                      Tanggal
+                      Date
                     </label>
                     <Select 
                       value={selectedDateFilter} 
@@ -371,10 +373,10 @@ function PengeluaranContent() {
                       disabled={selectedPeriodId === "all"}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Pilih tanggal" />
+                        <SelectValue placeholder="Choose a date" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Semua Tanggal</SelectItem>
+                        <SelectItem value="all">All dates</SelectItem>
                         {availableDates.map((date) => (
                           <SelectItem key={date.value} value={date.value}>
                             {date.label}
@@ -391,7 +393,7 @@ function PengeluaranContent() {
                         <SelectValue placeholder="Filter admin" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Semua Admin</SelectItem>
+                        <SelectItem value="all">All admins</SelectItem>
                         {user?.id && <SelectItem value={user.id}>Admin: {user.name || user.id}</SelectItem>}
                         {adminOptions
                           .filter(([uid]) => uid !== user?.id)
@@ -415,14 +417,14 @@ function PengeluaranContent() {
                         <TrendingDown className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Total Pengeluaran</p>
+                        <p className="text-sm text-muted-foreground">Total expenses</p>
                         <p className="text-2xl font-bold text-red-600">
                           {formatYen(totalStats.totalYen)} / {formatCurrency(totalStats.totalIDR)}
                         </p>
                       </div>
                     </div>
                     <Badge variant="secondary" className="text-base px-4 py-2">
-                      {totalStats.count} item
+                      {plural(totalStats.count, "item")}
                     </Badge>
                   </div>
                 </CardContent>
@@ -434,10 +436,10 @@ function PengeluaranContent() {
           {periods.length === 0 ? (
             <Card>
               <CardHeader>
-                <CardTitle>Belum ada periode</CardTitle>
+                <CardTitle>No periods yet</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">Buat periode di menu Periode untuk mulai mencatat pengeluaran.</p>
+                <p className="text-muted-foreground">Create a period in the Periods menu to start recording expenses.</p>
               </CardContent>
             </Card>
           ) : groupedExpenses.length === 0 ? (
@@ -447,8 +449,8 @@ function PengeluaranContent() {
                   <Wallet className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                   <p className="text-muted-foreground">
                     {selectedDateFilter !== "all" 
-                      ? "Tidak ada pengeluaran pada tanggal yang dipilih."
-                      : "Belum ada pengeluaran untuk filter yang dipilih."}
+                      ? "No expenses on the chosen date."
+                      : "No expenses for the chosen filter yet."}
                   </p>
                 </div>
               </CardContent>
@@ -474,7 +476,7 @@ function PengeluaranContent() {
                           <div>
                             <CardTitle className="text-lg">{formatDateDisplay(date)}</CardTitle>
                             <p className="text-sm text-muted-foreground mt-1">
-                              {expenses.length} item • Total: <span className="font-semibold text-red-600">
+                              {plural(expenses.length, "item")} • Total: <span className="font-semibold text-red-600">
                                 {formatYen(dayTotalYen)} / {formatCurrency(dayTotalIDR)}
                               </span>
                             </p>
@@ -495,7 +497,7 @@ function PengeluaranContent() {
                                 <div className="min-w-0 flex-1">
                                   <div className="font-semibold text-base mb-1">{e.itemName}</div>
                                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                    <Badge variant="outline" className="text-xs">{e.category}</Badge>
+                                    <Badge variant="outline" className="text-xs">{expenseCategoryLabel(e.category)}</Badge>
                                     {e.createdByName && (
                                       <span>• {e.createdByName}</span>
                                     )}
@@ -537,7 +539,7 @@ function PengeluaranContent() {
                                     className="flex-1 sm:flex-none" 
                                     onClick={() => period && handleDeleteExpense(e.id, period)}
                                   >
-                                    Hapus
+                                    Delete
                                   </Button>
                                 </div>
                               </div>

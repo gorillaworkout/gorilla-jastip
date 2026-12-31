@@ -1,6 +1,6 @@
 import Image from "next/image"
 
-export function BrandedAuthLoading({ message = "Memuat..." }: { message?: string }) {
+export function BrandedAuthLoading({ message = "Loading..." }: { message?: string }) {
   return (
     <div className="min-h-[100dvh] flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-6">
       <div className="text-center">

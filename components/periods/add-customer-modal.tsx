@@ -121,12 +121,12 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
     
     // Validate form
     if (!editingCustomerName && !formData.customerName.trim()) {
-      alert("Nama customer harus diisi")
+      alert("Customer name is required")
       return
     }
 
     if (formData.items.some(item => !item.itemName.trim() || !item.itemPrice || !item.exchangeRate || !item.sellingPrice)) {
-      alert("Semua field item harus diisi")
+      alert("All item fields are required")
       return
     }
 
@@ -181,18 +181,18 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
       >
         <DialogHeader>
           <DialogTitle className="text-xl sm:text-2xl">
-            {editingCustomerName ? 'Tambah Barang Baru' : 'Tambah Customer Baru'}
+            {editingCustomerName ? 'Add a new item' : 'Add a new customer'}
           </DialogTitle>
           <DialogDescription className="text-base sm:text-lg">
             {editingCustomerName ? (
               <>
-                Tambah barang baru untuk customer: <span className="font-semibold text-primary">{editingCustomerName}</span>
+                Add a new item for customer: <span className="font-semibold text-primary">{editingCustomerName}</span>
                 <br />
-                Periode: <span className="font-semibold text-primary">{periodName}</span>
+                Period: <span className="font-semibold text-primary">{periodName}</span>
               </>
             ) : (
               <>
-                Tambah customer dengan multiple items untuk periode: <span className="font-semibold text-primary">{periodName}</span>
+                Add a customer with one or more items to period: <span className="font-semibold text-primary">{periodName}</span>
               </>
             )}
           </DialogDescription>
@@ -203,15 +203,15 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
           <div className="bg-muted/30 p-3 sm:p-4 rounded-lg border">
             <h3 className="text-base sm:text-lg font-semibold mb-3 flex items-center gap-2">
               <User className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-              {editingCustomerName ? 'Customer' : 'Informasi Customer'}
+              {editingCustomerName ? 'Customer' : 'Customer details'}
             </h3>
             <div className="space-y-2">
               <Label htmlFor="customerName" className="text-sm sm:text-base">
-                {editingCustomerName ? 'Nama Customer' : 'Nama Customer *'}
+                {editingCustomerName ? 'Customer name' : 'Customer name *'}
               </Label>
               <Input
                 id="customerName"
-                placeholder="Masukkan nama customer"
+                placeholder="Enter the customer name"
                 value={formData.customerName}
                 onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
                 required={!editingCustomerName}
@@ -233,7 +233,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                 className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
               />
               <Label htmlFor="all-paid-toggle" className="text-sm sm:text-base font-medium text-gray-700">
-                Tandai semua item sudah dibayar
+                Mark all items as paid
               </Label>
             </div>
 
@@ -250,7 +250,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                 className="px-3 sm:px-4 w-full sm:w-auto h-9 sm:h-10"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Tambah Item
+                Add item
               </Button>
             </div>
 
@@ -273,7 +273,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                         className="text-red-600 hover:text-red-700 hover:bg-red-50 w-full sm:w-auto h-8 sm:h-9"
                       >
                         <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                        Hapus
+                        Remove
                       </Button>
                     )}
                   </div>
@@ -282,11 +282,11 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                   <div className="grid grid-cols-1 gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <div className="space-y-2">
                       <Label htmlFor={`itemName-${index}`} className="text-sm sm:text-base font-medium">
-                        Nama Barang *
+                        Item name *
                       </Label>
                       <Input
                         id={`itemName-${index}`}
-                        placeholder="Contoh: iPhone 15 Pro, Nike Air Jordan, dll"
+                        placeholder="Example: iPhone 15 Pro, Nike Air Jordan, etc."
                         value={item.itemName}
                         onChange={(e) => updateItemField(index, 'itemName', e.target.value)}
                         required
@@ -296,11 +296,11 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                     
                     <div className="space-y-2">
                       <Label htmlFor={`notes-${index}`} className="text-sm sm:text-base font-medium">
-                        Catatan (Opsional)
+                        Notes (optional)
                       </Label>
                       <Textarea
                         id={`notes-${index}`}
-                        placeholder="Catatan tambahan, spesifikasi, dll..."
+                        placeholder="Additional notes, specifications, etc."
                         value={item.notes}
                         onChange={(e) => updateItemField(index, 'notes', e.target.value)}
                         rows={2}
@@ -319,11 +319,11 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                           className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
                         />
                         <Label htmlFor={`paymentStatus-${index}`} className="text-sm sm:text-base font-medium text-gray-700">
-                          Pembayaran sudah diterima
+                          Payment received
                         </Label>
                       </div>
                       <div className="text-xs text-muted-foreground ml-6">
-                        Centang jika customer sudah membayar item ini
+                        Tick this if the customer has paid for this item
                       </div>
                     </div>
                   </div>
@@ -334,7 +334,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                       <Label htmlFor={`itemPrice-${index}`} className="text-sm sm:text-base font-medium">
                         <div className="flex items-center gap-2">
                           <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600" />
-                          Harga Barang (YEN) *
+                          Item price (YEN) *
                         </div>
                       </Label>
                       <Input
@@ -348,7 +348,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                         className="h-9 sm:h-10 text-sm sm:text-base"
                       />
                       <div className="text-xs text-muted-foreground">
-                        Harga barang dalam mata uang YEN (Jepang)
+                        Item price in Japanese yen
                       </div>
                     </div>
                     
@@ -356,7 +356,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                       <Label htmlFor={`exchangeRate-${index}`} className="text-sm sm:text-base font-medium">
                         <div className="flex items-center gap-2">
                           <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-green-600" />
-                          Kurs (YEN → IDR) *
+                          Exchange rate (YEN → IDR) *
                         </div>
                       </Label>
                       <Input
@@ -369,7 +369,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                         className="h-9 sm:h-10 text-sm sm:text-base"
                       />
                       <div className="text-xs text-muted-foreground">
-                        Contoh: 150 (1 YEN = Rp 150)
+                        Example: 150 (1 YEN = Rp 150)
                       </div>
                     </div>
                     
@@ -377,13 +377,13 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                       <Label htmlFor={`sellingPrice-${index}`} className="text-sm sm:text-base font-medium">
                         <div className="flex items-center gap-2">
                           <Coins className="w-3 h-3 sm:w-4 sm:h-4 text-purple-600" />
-                          Harga Jual (IDR) *
+                          Selling price (IDR) *
                         </div>
                       </Label>
                       <Input
                         id={`sellingPrice-${index}`}
                         type="text"
-                        placeholder="Contoh: Rp 2.500.000"
+                        placeholder="Example: Rp 2.500.000"
                         value={item.sellingPrice ? formatRupiah(item.sellingPrice) : ''}
                         onChange={(e) => {
                           const rawValue = parseRupiah(e.target.value)
@@ -407,11 +407,11 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                     <div className="p-2 sm:p-3 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border-2 border-blue-200">
                       <h5 className="font-semibold text-blue-800 mb-2 sm:mb-3 flex items-center gap-2 text-sm sm:text-base">
                         <Calculator className="w-3 h-3 sm:w-4 sm:h-4" />
-                        Preview Perhitungan
+                        Calculation preview
                       </h5>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
                         <div className="text-center p-2 sm:p-3 bg-white rounded-lg border">
-                          <div className="text-muted-foreground mb-1">Harga Beli (IDR)</div>
+                          <div className="text-muted-foreground mb-1">Buying price (IDR)</div>
                           <div className="font-bold text-sm sm:text-base text-blue-600">
                             Rp {(Number(item.itemPrice) * Number(item.exchangeRate)).toLocaleString('id-ID')}
                           </div>
@@ -421,7 +421,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                         </div>
                         
                         <div className="text-center p-2 sm:p-3 bg-white rounded-lg border">
-                          <div className="text-muted-foreground mb-1">Keuntungan</div>
+                          <div className="text-muted-foreground mb-1">Profit</div>
                           <div className={`font-bold text-sm sm:text-base ${(Number(item.sellingPrice) - (Number(item.itemPrice) * Number(item.exchangeRate)) >= 0) ? 'text-green-600' : 'text-red-600'}`}>
                             Rp {(Number(item.sellingPrice) - (Number(item.itemPrice) * Number(item.exchangeRate))).toLocaleString('id-ID')}
                           </div>
@@ -436,7 +436,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
                             {((Number(item.sellingPrice) - (Number(item.itemPrice) * Number(item.exchangeRate))) / Number(item.sellingPrice) * 100).toFixed(1)}%
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
-                            Keuntungan ÷ Harga Jual
+                            Profit ÷ selling price
                           </div>
                         </div>
                       </div>
@@ -453,12 +453,12 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-2 animate-spin" />
-                  {editingCustomerName ? 'Menambahkan Barang...' : 'Menyimpan Customer & Items...'}
+                  {editingCustomerName ? 'Adding item...' : 'Saving customer & items...'}
                 </>
               ) : (
                 <>
                   <Save className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                  {editingCustomerName ? 'Tambah Barang' : 'Simpan Customer & Items'}
+                  {editingCustomerName ? 'Add item' : 'Save customer & items'}
                 </>
               )}
             </Button>
@@ -469,7 +469,7 @@ export function AddCustomerModal({ periodId, periodName, isOpen, onClose, onSucc
               className="flex-1 h-10 sm:h-12 text-sm sm:text-base"
             >
               <X className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

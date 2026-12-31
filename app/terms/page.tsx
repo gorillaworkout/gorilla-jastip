@@ -2,44 +2,38 @@ import type { Metadata } from "next"
 import { PublicLegalPage } from "@/components/layout/public-legal-page"
 
 export const metadata: Metadata = {
-  title: "Syarat Layanan",
-  description: "Ketentuan ringkas pemakaian layanan jasa titip JastipdiGW.",
+  title: "Terms of Service",
+  description: "Short terms for using the JastipdiGW jastip service.",
 }
 
 export default function TermsPage() {
   return (
-    <PublicLegalPage title="Syarat Layanan">
+    <PublicLegalPage title="Terms of Service">
       <p>
-        Dengan memakai situs ini atau memesan titipan, Anda setuju dengan ketentuan ringkas berikut.
-        Ini adalah penjelasan operasional, bukan kontrak formal yang lengkap.
+        By using this site or placing an order, you agree to the short terms below. They explain how we operate and are not a complete formal contract.
       </p>
-      <h2 className="text-white font-semibold pt-2">Layanan</h2>
+      <h2 className="text-white font-semibold pt-2">Services</h2>
       <p>
-        JastipdiGW membantu titip barang Indonesia ⇄ Jepang dan checkout marketplace Jepang sesuai
-        ketersediaan stok, jadwal keberangkatan, dan konfirmasi biaya. Harga akhir dihitung setelah
-        kami cek produk, ongkir, dan kurs.
+        JastipdiGW brings items between Indonesia and Japan and checks out from Japanese marketplaces, subject to stock, the departure schedule and cost confirmation. The final price is calculated after we check the product, shipping and exchange rate.
       </p>
-      <h2 className="text-white font-semibold pt-2">Pembayaran</h2>
+      <h2 className="text-white font-semibold pt-2">Payment</h2>
       <p>
-        Pembayaran hanya ke rekening atau kanal resmi yang kami konfirmasikan (a.n. Bayu Darmawan).
-        Jangan transfer ke nama lain. Order diproses setelah pembayaran dikonfirmasi.
+        Pay only to the official account or channel that we confirm (in the name of Bayu Darmawan). Do not transfer to any other name. Orders are processed after payment is confirmed.
       </p>
-      <h2 className="text-white font-semibold pt-2">Barang dan risiko</h2>
+      <h2 className="text-white font-semibold pt-2">Items and risk</h2>
       <p>
-        Ketersediaan, harga toko, dan waktu kirim dapat berubah. Barang preloved, limited, atau
-        custom bisa berbeda dari foto. Kerusakan oleh kurir mengikuti proses klaim ekspedisi yang berlaku.
+        Availability, store prices and delivery times can change. Preloved, limited or custom items may differ from the photo. Damage caused by a courier follows that courier&apos;s claim process.
       </p>
-      <h2 className="text-white font-semibold pt-2">Barang yang tidak kami terima</h2>
+      <h2 className="text-white font-semibold pt-2">Items we do not accept</h2>
       <p>
-        Kami dapat menolak titipan yang dilarang hukum, berbahaya, atau tidak bisa dikirim secara wajar
-        (misalnya barang tanpa dokumen yang diperlukan).
+        We may refuse items that are illegal, dangerous or cannot reasonably be shipped (such as items without the required documents).
       </p>
-      <h2 className="text-white font-semibold pt-2">Kontak</h2>
+      <h2 className="text-white font-semibold pt-2">Contact</h2>
       <p>
-        Pertanyaan ketentuan layanan:{" "}
+        Questions about these terms:{" "}
         <a className="text-blue-400 hover:underline" href="https://wa.me/6287700600208">+62 877-0060-0208</a>.
       </p>
-      <p className="text-xs text-slate-400">Pembaruan terakhir: September 2026. Ini bukan nasihat hukum.</p>
+      <p className="text-xs text-slate-400">Last updated: September 2026. This is not legal advice.</p>
     </PublicLegalPage>
   )
 }

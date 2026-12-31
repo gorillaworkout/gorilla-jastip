@@ -58,13 +58,13 @@ export function EditIncomeModal({ isOpen, onClose, onSubmit, periodStart, period
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="w-[95vw] max-w-md mx-auto">
         <DialogHeader>
-          <DialogTitle>Edit Pendapatan</DialogTitle>
-          <DialogDescription>Ubah data pendapatan</DialogDescription>
+          <DialogTitle>Edit income</DialogTitle>
+          <DialogDescription>Update the income details</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Tanggal</Label>
+            <Label>Date</Label>
             <select
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
@@ -72,19 +72,19 @@ export function EditIncomeModal({ isOpen, onClose, onSubmit, periodStart, period
             >
               {dayOptions.map((d) => (
                 <option key={d} value={d}>
-                  {new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                  {new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-2">
-            <Label>Nama Customer</Label>
+            <Label>Customer name</Label>
             <Input value={form.customerName || ""} onChange={(e) => setForm({ ...form, customerName: e.target.value })} required />
           </div>
 
           <div className="space-y-2">
-            <Label>Jumlah Pendapatan (IDR)</Label>
+            <Label>Income amount (IDR)</Label>
             <Input
               type="text"
               value={form.incomeAmount ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(Number(form.incomeAmount)) : ''}
@@ -103,16 +103,16 @@ export function EditIncomeModal({ isOpen, onClose, onSubmit, periodStart, period
           </div>
 
           <div className="space-y-2">
-            <Label>Catatan (opsional)</Label>
+            <Label>Notes (optional)</Label>
             <Input value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
 
           <div className="flex gap-2 pt-2">
             <Button type="submit" disabled={loading} className="flex-1 bg-green-600 hover:bg-green-700">
-              {loading ? "Menyimpan..." : "Simpan Perubahan"}
+              {loading ? "Saving..." : "Save changes"}
             </Button>
             <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
-              Batal
+              Cancel
             </Button>
           </div>
         </form>

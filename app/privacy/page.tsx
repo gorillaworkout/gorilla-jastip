@@ -2,40 +2,34 @@ import type { Metadata } from "next"
 import { PublicLegalPage } from "@/components/layout/public-legal-page"
 
 export const metadata: Metadata = {
-  title: "Kebijakan Privasi",
-  description: "Bagaimana JastipdiGW menangani informasi yang Anda kirimkan untuk layanan jasa titip.",
+  title: "Privacy Policy",
+  description: "How JastipdiGW handles the information you send for the jastip service.",
 }
 
 export default function PrivacyPage() {
   return (
-    <PublicLegalPage title="Kebijakan Privasi">
+    <PublicLegalPage title="Privacy Policy">
       <p>
-        Halaman ini menjelaskan secara ringkas bagaimana JastipdiGW menangani informasi yang Anda berikan
-        saat memakai situs atau menghubungi kami untuk jasa titip barang Indonesia ⇄ Jepang.
+        This page briefly explains how JastipdiGW handles the information you give us when you use this site or contact us about jastip between Indonesia and Japan.
       </p>
-      <h2 className="text-white font-semibold pt-2">Data yang kami terima</h2>
+      <h2 className="text-white font-semibold pt-2">Data we receive</h2>
       <p>
-        Kami menerima data yang Anda kirim sendiri, misalnya nama, nomor WhatsApp, tautan produk,
-        alamat pengiriman, dan bukti pembayaran. Kami tidak meminta kode OTP, kata sandi, atau data
-        rahasia akun marketplace Anda.
+        We receive the data you send us yourself, such as your name, WhatsApp number, product links, delivery address and proof of payment. We do not ask for OTP codes, passwords or secret data from your marketplace accounts.
       </p>
-      <h2 className="text-white font-semibold pt-2">Penggunaan</h2>
+      <h2 className="text-white font-semibold pt-2">How we use it</h2>
       <p>
-        Data dipakai hanya untuk memproses titipan, konfirmasi biaya, pengiriman, dan komunikasi layanan.
-        Kami tidak menjual data pelanggan.
+        We use the data only to process orders, confirm costs, deliver items and communicate about the service. We do not sell customer data.
       </p>
-      <h2 className="text-white font-semibold pt-2">Penyimpanan</h2>
+      <h2 className="text-white font-semibold pt-2">Storage</h2>
       <p>
-        Percakapan dan bukti transaksi dapat tersimpan di kanal komunikasi yang Anda pilih (misalnya WhatsApp)
-        serta sistem internal yang dipakai admin untuk menjalankan order. Kami tidak dapat menjamin
-        kebijakan privasi aplikasi pihak ketiga.
+        Conversations and transaction proof may be stored in the communication channel you choose (such as WhatsApp) and in the internal system the admin uses to run orders. We cannot guarantee the privacy policies of third-party apps.
       </p>
-      <h2 className="text-white font-semibold pt-2">Kontak</h2>
+      <h2 className="text-white font-semibold pt-2">Contact</h2>
       <p>
-        Pertanyaan soal data pribadi dapat dikirim ke WhatsApp resmi{" "}
+        Send questions about personal data to our official WhatsApp{" "}
         <a className="text-blue-400 hover:underline" href="https://wa.me/6287700600208">+62 877-0060-0208</a>.
       </p>
-      <p className="text-xs text-slate-400">Pembaruan terakhir: September 2026. Ini bukan nasihat hukum.</p>
+      <p className="text-xs text-slate-400">Last updated: September 2026. This is not legal advice.</p>
     </PublicLegalPage>
   )
 }
