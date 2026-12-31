@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import type { BudgetLevel } from "./plans"
 import { RollingMoney } from "./rolling-money"
+import { categoryLabel } from "./shared"
 
 const ROW_HEIGHT = 56
 const MAX_ROW_BAND = 40
@@ -11,12 +13,13 @@ const PARTICLES_WIDE = 150
 const PARTICLES_NARROW = 70
 const BURST_SIZE = 28
 const COLOR_STEPS = 16
-// Sama dengan --in dan --out; canvas butuh angka RGB untuk mencampur warna
+// Sama dengan --in, --out, --near, dan --over; canvas butuh angka RGB untuk mencampur warna
 const FROM = [87, 220, 255]
-const TO = [255, 111, 156]
+const TO: Record<BudgetLevel, number[]> = { ok: [255, 111, 156], near: [255, 192, 77], over: [255, 85, 51] }
 
-const mix = (t: number) => FROM.map((c, i) => Math.round(c + (TO[i] - c) * t)).join(",")
-const PARTICLE_COLORS = Array.from({ length: COLOR_STEPS }, (_, i) => `rgb(${mix(i / (COLOR_STEPS - 1))})`)
+const mix = (level: BudgetLevel, t: number) => FROM.map((c, i) => Math.round(c + (TO[level][i] - c) * t)).join(",")
+const particleColors = (level: BudgetLevel) => Array.from({ length: COLOR_STEPS }, (_, i) => `rgb(${mix(level, i / (COLOR_STEPS - 1))})`)
+const PARTICLE_COLORS = { ok: particleColors("ok"), near: particleColors("near"), over: particleColors("over") }
 
 export interface FlowPulse {
   id: number
@@ -25,6 +28,7 @@ export interface FlowPulse {
 
 interface MoneyFlowProps {
   items: [name: string, amount: number][]
+  levels: Record<string, BudgetLevel>
   selected: string
   pulse: FlowPulse | null
   onSelect: (name: string) => void
@@ -46,17 +50,17 @@ interface Particle {
   burst: boolean
 }
 
-export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) {
+export function MoneyFlow({ items, levels, selected, pulse, onSelect }: MoneyFlowProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rowRefs = useRef(new Map<string, HTMLButtonElement>())
-  const latest = useRef({ items, selected, pulse })
+  const latest = useRef({ items, levels, selected, pulse })
   const redraw = useRef<() => void>(() => {})
   const total = items.reduce((sum, [, amount]) => sum + amount, 0)
 
   useEffect(() => {
-    latest.current = { items, selected, pulse }
+    latest.current = { items, levels, selected, pulse }
     redraw.current()
-  }, [items, selected, pulse])
+  }, [items, levels, selected, pulse])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -74,7 +78,7 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
     let visible = true
 
     const draw = (dt: number) => {
-      const { items, selected, pulse } = latest.current
+      const { items, levels, selected, pulse } = latest.current
       const total = items.reduce((sum, [, amount]) => sum + amount, 0)
       const ease = reduced.matches ? 1 : 1 - Math.exp(-dt * 6)
 
@@ -96,6 +100,7 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
       ctx.fillRect(0, top, 3, source)
 
       for (const band of [...bands.values()].sort((a, b) => a.row - b.row)) {
+        const level = levels[band.name] ?? "ok"
         const h0 = Math.max(MIN_BAND, band.share * source)
         const h1 = Math.min(MAX_ROW_BAND, h0)
         const y0 = top + h0 / 2
@@ -104,8 +109,8 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
         shapes.set(band.name, { y0, h0, y1, h1 })
 
         const fill = ctx.createLinearGradient(0, 0, width, 0)
-        fill.addColorStop(0, `rgba(${mix(0)},${0.34 * band.light})`)
-        fill.addColorStop(1, `rgba(${mix(1)},${0.42 * band.light})`)
+        fill.addColorStop(0, `rgba(${mix(level, 0)},${0.34 * band.light})`)
+        fill.addColorStop(1, `rgba(${mix(level, 1)},${0.42 * band.light})`)
         ctx.fillStyle = fill
         ctx.beginPath()
         ctx.moveTo(3, y0 - h0 / 2)
@@ -113,7 +118,7 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
         ctx.lineTo(width, y1 + h1 / 2)
         ctx.bezierCurveTo(width / 2, y1 + h1 / 2, width / 2, y0 + h0 / 2, 3, y0 + h0 / 2)
         ctx.fill()
-        ctx.fillStyle = `rgba(${mix(1)},${band.light})`
+        ctx.fillStyle = `rgba(${mix(level, 1)},${band.light})`
         ctx.fillRect(width - 3, y1 - h1 / 2, 3, h1)
       }
       if (reduced.matches) return
@@ -159,7 +164,7 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
         const h = Math.max(4, shape.h0 + (shape.h1 - shape.h0) * k)
         const y = shape.y0 + (shape.y1 - shape.y0) * k + p.lane * h * 0.8
         ctx.globalAlpha = (p.burst ? 1 : 0.85) * band.light
-        ctx.fillStyle = p.burst ? "#fff" : PARTICLE_COLORS[Math.min(COLOR_STEPS - 1, Math.floor(t * COLOR_STEPS))]
+        ctx.fillStyle = p.burst ? "#fff" : PARTICLE_COLORS[levels[p.band] ?? "ok"][Math.min(COLOR_STEPS - 1, Math.floor(t * COLOR_STEPS))]
         ctx.fillRect(x, y - p.size / 2, p.burst ? 7 : p.size, p.size)
         return true
       })
@@ -233,10 +238,16 @@ export function MoneyFlow({ items, selected, pulse, onSelect }: MoneyFlowProps) 
               style={{ height: ROW_HEIGHT }}
               className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-r pl-2.5 pr-1 text-left sm:gap-3 sm:px-3 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${selected === name ? "bg-accent" : ""}`}
             >
-              <span className="line-clamp-2 break-words leading-tight">{name}</span>
+              <span className="line-clamp-2 break-words leading-tight">{categoryLabel(name)}</span>
               <span className="text-right leading-tight">
                 <span className="block font-semibold"><RollingMoney value={amount} /></span>
-                <span className="text-sm text-muted-foreground">{Math.round((amount / total) * 100)}%</span>
+                {levels[name] === "over" ? (
+                  <span className="text-sm text-[color:var(--over)]">Over budget</span>
+                ) : levels[name] === "near" ? (
+                  <span className="text-sm text-[color:var(--near)]">Almost used up</span>
+                ) : (
+                  <span className="text-sm text-muted-foreground">{Math.round((amount / total) * 100)}%</span>
+                )}
               </span>
             </button>
           </li>

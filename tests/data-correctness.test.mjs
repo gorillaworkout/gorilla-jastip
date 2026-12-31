@@ -44,9 +44,9 @@ test("departure create and edit reject return dates before departure", async () 
 test("Uangkuh drafts allow category edits and destructive actions require confirmation", async () => {
   const page = await source("app/uangkuh/page.tsx")
   assert.match(page, /updateDraft\(index, "category", value\)/)
-  assert.match(page, /confirm\("Hapus draft ini\?"\)/)
-  assert.match(page, /confirm\(`Hapus kategori/)
-  assert.match(page, /confirm\("Hapus transaksi ini\?"\)/)
+  assert.match(page, /confirm\("Delete this draft\?"\)/)
+  assert.match(page, /confirm\(`Delete the category/)
+  assert.match(page, /confirm\("Delete this transaction\?"\)/)
 })
 
 test("pendapatan and pengeluaran confirm deletion", async () => {

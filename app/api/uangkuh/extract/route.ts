@@ -182,7 +182,7 @@ async function renderPdfPages(bytes: Buffer, pageCount: number) {
     }
     return { pages, totalPages, renderCount }
   } catch (error) {
-    throw new Error(`PDF scan tidak bisa dirender: ${error instanceof Error ? error.message : "renderer error"}`)
+    throw new Error(`Couldn’t read the scanned PDF: ${error instanceof Error ? error.message : "renderer error"}`)
   }
 }
 
@@ -219,28 +219,28 @@ export async function POST(request: Request) {
   const now = Date.now()
   const current = attempts.get(admin.sub)
   if (!current || current.resetAt <= now) attempts.set(admin.sub, { count: 1, resetAt: now + RATE_WINDOW_MS })
-  else if (current.count >= MAX_REQUESTS) return NextResponse.json({ error: "Terlalu banyak permintaan. Coba lagi nanti." }, { status: 429 })
+  else if (current.count >= MAX_REQUESTS) return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 })
   else current.count++
   const declaredSize = Number(request.headers.get("content-length") || 0)
-  if (declaredSize > MAX_BYTES + 1024 * 1024) return NextResponse.json({ error: "Ukuran request terlalu besar." }, { status: 413 })
+  if (declaredSize > MAX_BYTES + 1024 * 1024) return NextResponse.json({ error: "The upload is too large." }, { status: 413 })
   const key = process.env.AI_API_KEY
-  if (!key) return NextResponse.json({ error: "AI belum dikonfigurasi. Tambahkan AI_API_KEY di environment production." }, { status: 503 })
+  if (!key) return NextResponse.json({ error: "AI isn’t set up. Add AI_API_KEY to the production environment." }, { status: 503 })
   const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
-  if (!firebaseApiKey) return NextResponse.json({ error: "Autentikasi belum dikonfigurasi." }, { status: 503 })
+  if (!firebaseApiKey) return NextResponse.json({ error: "Sign-in isn’t set up." }, { status: 503 })
 
   // Endpoint ini wajib dipanggil pengguna yang login (bukan publik):
   // token Firebase ID dikirim lewat header Authorization.
   const authHeader = request.headers.get("authorization") || ""
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : ""
   const uid = idToken ? await verifyFirebaseToken(idToken, firebaseApiKey) : null
-  if (!uid) return NextResponse.json({ error: "Silakan login ulang untuk memakai Import AI." }, { status: 401 })
-  if (!checkRateLimit(uid)) return NextResponse.json({ error: "Terlalu banyak permintaan Import AI. Coba lagi semenit lagi." }, { status: 429 })
+  if (!uid) return NextResponse.json({ error: "Log in again to use AI import." }, { status: 401 })
+  if (!checkRateLimit(uid)) return NextResponse.json({ error: "Too many AI imports. Try again in a minute." }, { status: 429 })
 
   const form = await request.formData()
   const file = form.get("file")
-  if (!(file instanceof File)) return NextResponse.json({ error: "File wajib diupload." }, { status: 400 })
-  if (!ALLOWED.has(file.type)) return NextResponse.json({ error: "Format file harus JPG, PNG, WebP, atau PDF." }, { status: 400 })
-  if (file.size > MAX_BYTES) return NextResponse.json({ error: "Ukuran file maksimal 10 MB." }, { status: 400 })
+  if (!(file instanceof File)) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 })
+  if (!ALLOWED.has(file.type)) return NextResponse.json({ error: "The file must be a JPG, PNG, WebP or PDF." }, { status: 400 })
+  if (file.size > MAX_BYTES) return NextResponse.json({ error: "The file can be 10 MB at most." }, { status: 400 })
 
   const bytes = Buffer.from(await file.arrayBuffer())
   const baseUrl = (process.env.AI_BASE_URL || "https://llmdupoin.gorillaworkout.id/v1").replace(/\/$/, "")
@@ -252,19 +252,19 @@ export async function POST(request: Request) {
       const parsed = await pdfParse(bytes)
       const pdfText = parsed.text.trim()
       if (pdfText) {
-        if (pdfText.length > MAX_PDF_TEXT_CHARS) warnings.push("Teks mutasi sangat panjang dan dipotong — transaksi di akhir dokumen mungkin tidak terbaca.")
+        if (pdfText.length > MAX_PDF_TEXT_CHARS) warnings.push("The statement is very long and was cut off, so transactions near the end may be missing.")
         userContent = { role: "user", content: `${PROMPT}\n\nBaca seluruh text mutasi berikut. Setiap baris transaksi wajib dipertahankan:\n${pdfText.slice(0, MAX_PDF_TEXT_CHARS)}` }
       } else {
         const { pages, totalPages, renderCount } = await renderPdfPages(bytes, parsed.numpages || 1)
-        if (totalPages > renderCount) warnings.push(`PDF ini ${totalPages} halaman; hanya ${renderCount} halaman pertama yang dibaca.`)
-        if (!pages.length) return NextResponse.json({ error: "PDF scan tidak bisa dirender." }, { status: 422 })
+        if (totalPages > renderCount) warnings.push(`This PDF has ${totalPages} pages. Only the first ${renderCount} were read.`)
+        if (!pages.length) return NextResponse.json({ error: "Couldn’t read the scanned PDF." }, { status: 422 })
         userContent = { role: "user", content: [{ type: "text", text: `${PROMPT}\nPDF ini scan. Baca semua halaman gambar.` }, ...pages] }
       }
     } else {
       userContent = { role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: `data:${file.type};base64,${bytes.toString("base64")}`, detail: "high" } }] }
     }
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "File tidak bisa diproses." }, { status: 422 })
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Couldn’t process the file." }, { status: 422 })
   }
   let response: Response
   try {
@@ -275,17 +275,17 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(55000),
     })
   } catch {
-    return NextResponse.json({ error: "AI tidak merespons tepat waktu. Coba lagi." }, { status: 502 })
+    return NextResponse.json({ error: "AI took too long to respond. Try again." }, { status: 502 })
   }
   const payload = await response.json().catch(() => ({}))
-  if (!response.ok) return NextResponse.json({ error: payload.error?.message || "AI gagal membaca file. Pastikan PDF berisi mutasi transaksi." }, { status: 502 })
+  if (!response.ok) return NextResponse.json({ error: payload.error?.message || "AI couldn’t read the file. Make sure it contains bank transactions." }, { status: 502 })
   try {
     const content = payload.choices?.[0]?.message?.content || payload.output_text || payload.choices?.[0]?.text || ""
     const { transactions, dropped } = parseTransactions(typeof content === "string" ? content : JSON.stringify(content))
-    if (dropped > 0) warnings.push(`${dropped} baris tidak dikenali (nominal/tanggal tidak valid) dan dilewati — periksa mutasi aslinya.`)
-    return NextResponse.json({ transactions, dropped, warnings, warning: transactions.length ? (warnings.length ? warnings.join(" ") : undefined) : "AI tidak menemukan baris transaksi yang valid." })
+    if (dropped > 0) warnings.push(`Skipped rows with an invalid amount or date: ${dropped}. Check the original statement.`)
+    return NextResponse.json({ transactions, dropped, warnings, warning: transactions.length ? (warnings.length ? warnings.join(" ") : undefined) : "AI found no valid transactions." })
   } catch {
-    return NextResponse.json({ error: "Respons AI tidak valid. Coba lagi." }, { status: 502 })
+    return NextResponse.json({ error: "AI returned an invalid response. Try again." }, { status: 502 })
   }
 }
 

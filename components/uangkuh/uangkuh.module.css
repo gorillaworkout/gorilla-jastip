@@ -20,6 +20,8 @@
   --in: #57dcff;
   --out: #ff6f9c;
   --move: #a99bff;
+  --near: #ffc04d;
+  --over: #ff5533;
   --raised: #131d4d;
   --on-bright: #080f2b;
   --note-100: #ff5f7e;
@@ -91,7 +93,7 @@
   position: absolute;
   inset-block: 0.25rem;
   left: 0.25rem;
-  width: calc((100% - 0.5rem) / 3);
+  width: calc((100% - 0.5rem) / var(--count, 3));
   border-radius: 0.25rem;
   transition:
     transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1),
@@ -136,6 +138,24 @@
   }
 }
 
+/* Balok digital yang terisi sesuai kemajuan */
+.meter {
+  display: block;
+  height: 0.5rem;
+  background: hsl(var(--border));
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transition:
+    width 600ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    background-color 300ms;
+  animation: grow 700ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
 .bar {
   display: block;
   height: 0.375rem;
@@ -156,6 +176,7 @@
   .reel,
   .pill,
   .note,
+  .meter > span,
   .bar {
     animation: none;
     transition: none;
