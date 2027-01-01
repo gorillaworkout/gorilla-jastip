@@ -11,6 +11,7 @@ import {
 } from "firebase/auth"
 import { doc, getDoc, setDoc } from "firebase/firestore"
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase"
+import { isUsageDue, recordUsage } from "@/lib/usage"
 import type { User } from "@/lib/types"
 import { getCinaAccess } from "@/lib/cina-service"
 
@@ -87,6 +88,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           
           setFirebaseUser(firebaseUser)
+
+          const lastActiveAt = userDoc.data()?.lastActiveAt?.toDate?.() ?? null
+          if (isUsageDue(lastActiveAt, new Date())) {
+            void recordUsage(firebaseUser.uid).catch((error) => console.error("Could not record usage:", error))
+          }
         } catch (error) {
           console.error("Error handling user auth state:", error)
         }
