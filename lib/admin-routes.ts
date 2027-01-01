@@ -5,7 +5,6 @@ export const ADMIN_PATHS = [
   "/periods",
   "/pendapatan",
   "/pengeluaran",
-  "/monthly-expenses",
   "/settings",
   "/analytics",
   "/departures",

@@ -4,16 +4,6 @@ import { readFile } from "node:fs/promises"
 
 const source = async (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8")
 
-test("monthly expenses supports a true cross-month range and derives metrics from filtered rows", async () => {
-  const service = await source("lib/monthly-expenses-service.ts")
-  const page = await source("app/monthly-expenses/page.tsx")
-  assert.match(service, /getExpensesByDateRange/)
-  assert.match(page, /getExpensesByDateRange\(startDate, endDate\)/)
-  assert.match(page, /const visibleTotal = useMemo\(\(\) => filteredExpenses\.reduce/)
-  assert.doesNotMatch(page, /new Date\(filterData\.month \+ "-01"\)/)
-  assert.match(page, /Latest data:/)
-})
-
 test("period deletion scopes all dependent collections by periodId and deletes parent last", async () => {
   const service = await source("lib/periods-service.ts")
   const body = service.slice(service.indexOf("static async deletePeriod"), service.indexOf("// Toggle period active status"))

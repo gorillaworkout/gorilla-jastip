@@ -38,7 +38,6 @@ const navigation = [
   },
   { name: "Jastipers", href: "/jastipers/manage", icon: Users },
   { name: "Departures", href: "/departures", icon: Plane },
-  { name: "Monthly expenses", href: "/monthly-expenses", icon: TrendingUp },
   { name: "Uangkuh", href: "/uangkuh", icon: WalletCards },
   { name: "Settings", href: "/settings", icon: Settings }
 ]

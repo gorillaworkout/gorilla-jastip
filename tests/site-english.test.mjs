@@ -42,13 +42,6 @@ test("trip expense categories keep their stored value and get an English label",
   assert.equal(expenseCategoryLabel("other"), "other")
 })
 
-test("monthly expense categories keep their ids and show English names", async () => {
-  const service = await read("lib/monthly-expenses-service.ts")
-  const names = Object.fromEntries([...service.matchAll(/id: ['"](\w+)['"], name: ['"]([^'"]+)['"]/g)].map(([, id, name]) => [id, name]))
-  assert.deepEqual(names, { ...names, jajan: "Snacks", makan: "Food", utang: "Debt", other: "Other" })
-  assert.ok(Object.values(names).includes("Rent"))
-})
-
 test("installed apps replace the cached Indonesian offline page", async () => {
   assert.doesNotMatch(await read("public/sw.js"), /VERSION = "v1"/)
 })

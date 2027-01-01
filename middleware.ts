@@ -31,8 +31,6 @@ export const config = {
     "/pendapatan/:path*",
     "/pengeluaran",
     "/pengeluaran/:path*",
-    "/monthly-expenses",
-    "/monthly-expenses/:path*",
     "/settings",
     "/settings/:path*",
     "/analytics",

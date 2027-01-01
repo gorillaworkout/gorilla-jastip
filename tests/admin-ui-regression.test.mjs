@@ -40,7 +40,6 @@ test("every admin page provides a named compact mobile header", () => {
     "app/periods/page.tsx": "Periods",
     "app/pendapatan/page.tsx": "Income",
     "app/pengeluaran/page.tsx": "Expenses",
-    "app/monthly-expenses/page.tsx": "Monthly expenses",
     "app/analytics/page.tsx": "Analytics",
     "app/departures/page.tsx": "Departures",
     "app/jastipers/manage/page.tsx": "Jastipers",
