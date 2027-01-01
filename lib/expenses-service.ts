@@ -1,5 +1,6 @@
 import { db, auth } from "./firebase"
-import { collection, addDoc, updateDoc, deleteDoc, getDoc, getDocs, doc, query, where, serverTimestamp } from "firebase/firestore"
+import { addDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore"
+import { workspaceCollection, workspaceDoc } from "./workspace"
 import type { Expense, CreateExpenseData, UpdateExpenseData } from "./types"
 
 const EXPENSES_COLLECTION = "expenses"
@@ -18,14 +19,11 @@ export class ExpensesService {
     return auth.currentUser
   }
 
-  // Hanya pemilik dokumen yang boleh mengubah/menghapusnya.
-  private static async checkOwner(id: string, currentUserId: string) {
-    if (!db) throw new Error("Firestore database not initialized")
-    const snap = await getDoc(doc(db, EXPENSES_COLLECTION, id))
+  private static async checkExists(id: string) {
+    const snap = await getDoc(workspaceDoc(EXPENSES_COLLECTION, id))
     if (!snap.exists()) throw new Error("Expense not found.")
-    const owner = (snap.data() as any).createdBy
-    if (owner && owner !== currentUserId) throw new Error("Only the owner can change this expense.")
   }
+
 
   static async addExpense(data: CreateExpenseData): Promise<string> {
     const currentUser = this.checkAuth()
@@ -53,18 +51,16 @@ export class ExpensesService {
       updatedAt: serverTimestamp(),
     }
 
-    const ref = await addDoc(collection(db, EXPENSES_COLLECTION), payload)
+    const ref = await addDoc(workspaceCollection(EXPENSES_COLLECTION), payload)
     return ref.id
   }
 
   static async updateExpense(id: string, data: UpdateExpenseData): Promise<void> {
-    const currentUser = this.checkAuth()
-    if (!db) throw new Error("Firestore database not initialized")
-    await this.checkOwner(id, currentUser.uid)
+    this.checkAuth()
 
-    const expenseRef = doc(db, EXPENSES_COLLECTION, id)
+    const expenseRef = workspaceDoc(EXPENSES_COLLECTION, id)
     const existing = await getDoc(expenseRef)
-    if (!existing.exists()) throw new Error("Expense not found")
+    if (!existing.exists()) throw new Error("Expense not found.")
     const updateData: any = { updatedAt: serverTimestamp() }
     if (data.date !== undefined) updateData.date = new Date(data.date)
     if (data.itemName !== undefined) {
@@ -89,17 +85,16 @@ export class ExpensesService {
   }
 
   static async deleteExpense(id: string): Promise<void> {
-    const currentUser = this.checkAuth()
-    if (!db) throw new Error("Firestore database not initialized")
-    await this.checkOwner(id, currentUser.uid)
-    await deleteDoc(doc(db, EXPENSES_COLLECTION, id))
+    this.checkAuth()
+    await this.checkExists(id)
+    await deleteDoc(workspaceDoc(EXPENSES_COLLECTION, id))
   }
 
   static async getExpensesByPeriod(periodId: string): Promise<Expense[]> {
     if (!db) throw new Error("Firestore database not initialized")
 
     // Hindari kebutuhan composite index: gunakan filter equality saja lalu sort di client
-    const q = query(collection(db, EXPENSES_COLLECTION), where("periodId", "==", periodId))
+    const q = query(workspaceCollection(EXPENSES_COLLECTION), where("periodId", "==", periodId))
     const snapshot = await getDocs(q)
     const items: Expense[] = []
     snapshot.forEach((docSnap) => {

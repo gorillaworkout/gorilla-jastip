@@ -1,13 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { collection, getDocs, query, where } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { ExpensesService } from "@/lib/expenses-service"
-import { db } from "@/lib/firebase"
 import { computePeriodSummary } from "@/lib/period-summary"
 import { PeriodsService } from "@/lib/periods-service"
-import type { PeriodItem } from "@/lib/types"
 import { formatDate, money } from "./shared"
 import type { JastipRecord } from "./use-plans"
 
@@ -24,21 +21,15 @@ export interface PeriodProfit {
 const isoDate = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
 async function loadProfits(handled: Set<string>, today: string): Promise<PeriodProfit[]> {
-  const store = db
-  if (!store) return []
   const ended = (await PeriodsService.getPeriods())
     .filter((p) => isoDate(p.endDate) < today && !handled.has(p.id))
     .sort((a, b) => b.endDate.getTime() - a.endDate.getTime())
     .slice(0, MAX_PERIODS)
   const profits = await Promise.all(ended.map(async (p) => {
-    const [snapshot, expenses] = await Promise.all([
-      getDocs(query(collection(store, "periodItems"), where("periodId", "==", p.id))),
+    const [items, expenses] = await Promise.all([
+      PeriodsService.getPeriodItems(p.id),
       ExpensesService.getTotalExpensesByPeriod(p.id),
     ])
-    const items = snapshot.docs.map((d) => {
-      const data = d.data()
-      return { ...data, costInIDR: data.costInIDR || data.itemPrice * data.exchangeRate } as PeriodItem
-    })
     const summary = computePeriodSummary(items, expenses)
     return { id: p.id, name: p.name, endDate: isoDate(p.endDate), netProfit: Math.round(summary.netProfit), unpaid: summary.totalUnpaid }
   }))

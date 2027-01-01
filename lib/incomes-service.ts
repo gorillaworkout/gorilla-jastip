@@ -1,5 +1,6 @@
 import { db, auth } from "./firebase"
-import { collection, addDoc, updateDoc, deleteDoc, getDocs, getDoc, doc, query, where, serverTimestamp } from "firebase/firestore"
+import { addDoc, updateDoc, deleteDoc, getDocs, getDoc, query, where, serverTimestamp } from "firebase/firestore"
+import { workspaceCollection, workspaceDoc } from "./workspace"
 import type { Income, CreateIncomeData, UpdateIncomeData } from "./types"
 
 const INCOMES_COLLECTION = "incomes"
@@ -10,13 +11,11 @@ export class IncomesService {
     return auth.currentUser
   }
 
-  private static async checkOwner(id: string, currentUserId: string) {
-    if (!db) throw new Error("Firestore database not initialized")
-    const snap = await getDoc(doc(db, INCOMES_COLLECTION, id))
+  private static async checkExists(id: string) {
+    const snap = await getDoc(workspaceDoc(INCOMES_COLLECTION, id))
     if (!snap.exists()) throw new Error("Income not found.")
-    const owner = (snap.data() as any).createdBy
-    if (owner && owner !== currentUserId) throw new Error("Only the owner can change this income.")
   }
+
 
   static async addIncome(data: CreateIncomeData): Promise<string> {
     const currentUser = this.checkAuth()
@@ -38,14 +37,13 @@ export class IncomesService {
       updatedAt: serverTimestamp(),
     }
 
-    const ref = await addDoc(collection(db, INCOMES_COLLECTION), payload)
+    const ref = await addDoc(workspaceCollection(INCOMES_COLLECTION), payload)
     return ref.id
   }
 
   static async updateIncome(id: string, data: UpdateIncomeData): Promise<void> {
-    const currentUser = this.checkAuth()
-    if (!db) throw new Error("Firestore database not initialized")
-    await this.checkOwner(id, currentUser.uid)
+    this.checkAuth()
+    await this.checkExists(id)
 
     const updateData: any = { updatedAt: serverTimestamp() }
     if (data.date !== undefined) updateData.date = new Date(data.date)
@@ -60,20 +58,19 @@ export class IncomesService {
     }
     if (data.notes !== undefined) updateData.notes = data.notes
 
-    await updateDoc(doc(db, INCOMES_COLLECTION, id), updateData)
+    await updateDoc(workspaceDoc(INCOMES_COLLECTION, id), updateData)
   }
 
   static async deleteIncome(id: string): Promise<void> {
-    const currentUser = this.checkAuth()
-    if (!db) throw new Error("Firestore database not initialized")
-    await this.checkOwner(id, currentUser.uid)
-    await deleteDoc(doc(db, INCOMES_COLLECTION, id))
+    this.checkAuth()
+    await this.checkExists(id)
+    await deleteDoc(workspaceDoc(INCOMES_COLLECTION, id))
   }
 
   static async getIncomesByPeriod(periodId: string): Promise<Income[]> {
     if (!db) throw new Error("Firestore database not initialized")
 
-    const q = query(collection(db, INCOMES_COLLECTION), where("periodId", "==", periodId))
+    const q = query(workspaceCollection(INCOMES_COLLECTION), where("periodId", "==", periodId))
     const snapshot = await getDocs(q)
     const items: Income[] = []
     snapshot.forEach((docSnap) => {

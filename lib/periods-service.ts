@@ -1,7 +1,5 @@
 import { db, auth } from "./firebase"
 import { 
-  collection, 
-  doc, 
   addDoc, 
   updateDoc, 
   deleteDoc, 
@@ -14,6 +12,7 @@ import {
   Timestamp,
   where
 } from "firebase/firestore"
+import { workspaceCollection, workspaceDoc } from "./workspace"
 import { Period, PeriodItem, CreatePeriodData, CreateItemData, UpdatePeriodData, UpdateItemData } from "./types"
 
 const PERIODS_COLLECTION = "periods"
@@ -35,14 +34,14 @@ export class PeriodsService {
       if (!db) throw new Error("Firestore database not initialized")
 
       // Fetch all items for this period
-      const q = query(collection(db, ITEMS_COLLECTION), where("periodId", "==", periodId))
+      const q = query(workspaceCollection(ITEMS_COLLECTION), where("periodId", "==", periodId))
       const querySnapshot = await getDocs(q)
 
       const updates: Promise<any>[] = []
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data()
         if (data.customerName === customerName) {
-          const docRef = doc(db!, ITEMS_COLLECTION, docSnap.id)
+          const docRef = workspaceDoc(ITEMS_COLLECTION, docSnap.id)
           updates.push(updateDoc(docRef, {
             isPaymentReceived: isPaid,
             updatedAt: serverTimestamp(),
@@ -83,7 +82,7 @@ export class PeriodsService {
         updatedAt: serverTimestamp(),
       }
 
-      const docRef = await addDoc(collection(db, PERIODS_COLLECTION), periodData)
+      const docRef = await addDoc(workspaceCollection(PERIODS_COLLECTION), periodData)
       return docRef.id
     } catch (error) {
       console.error("Error creating period:", error)
@@ -104,7 +103,7 @@ export class PeriodsService {
         throw new Error("Firestore database not initialized")
       }
 
-      const q = query(collection(db, PERIODS_COLLECTION), orderBy("createdAt", "desc"))
+      const q = query(workspaceCollection(PERIODS_COLLECTION), orderBy("createdAt", "desc"))
       const querySnapshot = await getDocs(q)
       
       const periods: Period[] = []
@@ -146,7 +145,7 @@ export class PeriodsService {
         throw new Error("Firestore database not initialized")
       }
 
-      const docRef = doc(db, PERIODS_COLLECTION, id)
+      const docRef = workspaceDoc(PERIODS_COLLECTION, id)
       const docSnap = await getDoc(docRef)
       
       if (docSnap.exists()) {
@@ -199,7 +198,7 @@ export class PeriodsService {
       if (data.endDate !== undefined) updateData.endDate = new Date(data.endDate)
       if (data.isActive !== undefined) updateData.isActive = data.isActive
 
-      const docRef = doc(db, PERIODS_COLLECTION, id)
+      const docRef = workspaceDoc(PERIODS_COLLECTION, id)
       await updateDoc(docRef, updateData)
     } catch (error) {
       console.error("Error updating period:", error)
@@ -222,11 +221,11 @@ export class PeriodsService {
         throw new Error("Firestore database not initialized")
       }
 
-      for (const collectionName of [ITEMS_COLLECTION, "incomes", "expenses"]) {
-        const related = await getDocs(query(collection(db, collectionName), where("periodId", "==", id)))
-        await Promise.all(related.docs.map((item) => deleteDoc(doc(db!, collectionName, item.id))))
+      for (const collectionName of [ITEMS_COLLECTION, "incomes", "expenses"] as const) {
+        const related = await getDocs(query(workspaceCollection(collectionName), where("periodId", "==", id)))
+        await Promise.all(related.docs.map((item) => deleteDoc(item.ref)))
       }
-      const docRef = doc(db, PERIODS_COLLECTION, id)
+      const docRef = workspaceDoc(PERIODS_COLLECTION, id)
       await deleteDoc(docRef)
     } catch (error) {
       console.error("Error deleting period:", error)
@@ -307,7 +306,7 @@ export class PeriodsService {
       }
 
       // Add item to periodItems collection
-      const itemRef = await addDoc(collection(db, ITEMS_COLLECTION), itemData)
+      const itemRef = await addDoc(workspaceCollection(ITEMS_COLLECTION), itemData)
 
       console.log(`Item added successfully with ID: ${itemRef.id}`)
 
@@ -352,7 +351,7 @@ export class PeriodsService {
       // Recalculate profit and margin if price data changed
       if (data.itemPrice !== undefined || data.exchangeRate !== undefined || data.sellingPrice !== undefined) {
         // Get current item data to calculate with existing values
-        const itemDoc = await getDoc(doc(db, ITEMS_COLLECTION, itemId))
+        const itemDoc = await getDoc(workspaceDoc(ITEMS_COLLECTION, itemId))
         if (itemDoc.exists()) {
           const currentData = itemDoc.data()
           
@@ -374,7 +373,7 @@ export class PeriodsService {
         }
       }
 
-      const docRef = doc(db, ITEMS_COLLECTION, itemId)
+      const docRef = workspaceDoc(ITEMS_COLLECTION, itemId)
       await updateDoc(docRef, updateData)
 
       console.log(`Item ${itemId} updated successfully`)
@@ -408,7 +407,7 @@ export class PeriodsService {
       }
 
       // Get periodId before deleting
-      const itemDoc = await getDoc(doc(db, ITEMS_COLLECTION, itemId))
+      const itemDoc = await getDoc(workspaceDoc(ITEMS_COLLECTION, itemId))
       if (itemDoc.exists()) {
         const itemData = itemDoc.data()
         const periodId = itemData.periodId
@@ -416,7 +415,7 @@ export class PeriodsService {
         console.log(`Deleting item ${itemId} from period ${periodId}`)
 
         // Delete the item
-        const docRef = doc(db, ITEMS_COLLECTION, itemId)
+        const docRef = workspaceDoc(ITEMS_COLLECTION, itemId)
         await deleteDoc(docRef)
 
         console.log(`Item ${itemId} deleted successfully`)
@@ -444,29 +443,26 @@ export class PeriodsService {
       }
 
       // Simple query without complex ordering to avoid index requirements
-      const q = query(collection(db, ITEMS_COLLECTION))
+      const q = query(workspaceCollection(ITEMS_COLLECTION), where("periodId", "==", periodId))
       const querySnapshot = await getDocs(q)
       
       const items: PeriodItem[] = []
       querySnapshot.forEach((doc) => {
         const data = doc.data()
-        // Filter by periodId in memory instead of in query
-        if (data.periodId === periodId) {
-          items.push({
-            id: doc.id,
-            customerName: data.customerName,
-            itemName: data.itemName || "Item",
-            itemPrice: data.itemPrice,
-            exchangeRate: data.exchangeRate,
-            sellingPrice: data.sellingPrice,
-            profit: data.profit,
-            margin: data.margin,
-            costInIDR: data.costInIDR || (data.itemPrice * data.exchangeRate),
-            isPaymentReceived: Boolean(data.isPaymentReceived) || false,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-          })
-        }
+        items.push({
+          id: doc.id,
+          customerName: data.customerName,
+          itemName: data.itemName || "Item",
+          itemPrice: data.itemPrice,
+          exchangeRate: data.exchangeRate,
+          sellingPrice: data.sellingPrice,
+          profit: data.profit,
+          margin: data.margin,
+          costInIDR: data.costInIDR || (data.itemPrice * data.exchangeRate),
+          isPaymentReceived: Boolean(data.isPaymentReceived) || false,
+          createdAt: data.createdAt?.toDate() || new Date(),
+          updatedAt: data.updatedAt?.toDate() || new Date(),
+        })
       })
       
       // Sort by createdAt in memory instead of in query
@@ -493,7 +489,7 @@ export class PeriodsService {
       
       // Get all items for this period
       const q = query(
-        collection(db, ITEMS_COLLECTION),
+        workspaceCollection(ITEMS_COLLECTION),
         where("periodId", "==", periodId)
       )
       // Cache offline bisa tidak lengkap, dan total yang salah akan ikut tersimpan
@@ -526,7 +522,7 @@ export class PeriodsService {
       const averageMargin = totalRevenue > 0 ? (potentialProfit / totalRevenue) * 100 : 0
 
       // Update period with new statistics
-      const docRef = doc(db, PERIODS_COLLECTION, periodId)
+      const docRef = workspaceDoc(PERIODS_COLLECTION, periodId)
       await updateDoc(docRef, {
         totalProducts,
         totalRevenue,
@@ -586,7 +582,7 @@ export class PeriodsService {
         }
 
         // Add item to periodItems collection
-        const itemRef = await addDoc(collection(db, ITEMS_COLLECTION), itemData)
+        const itemRef = await addDoc(workspaceCollection(ITEMS_COLLECTION), itemData)
         itemIds.push(itemRef.id)
       }
 
@@ -624,7 +620,7 @@ export class PeriodsService {
         throw new Error("Firestore database not initialized")
       }
 
-      const q = query(collection(db, PERIODS_COLLECTION), orderBy("createdAt", "desc"))
+      const q = query(workspaceCollection(PERIODS_COLLECTION), orderBy("createdAt", "desc"))
       const querySnapshot = await getDocs(q)
       
       const periods: Period[] = []
