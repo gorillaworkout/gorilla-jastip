@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, increment, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentReference } from "firebase/firestore"
+import { collection, deleteDoc, doc, getDocs, increment, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentReference } from "firebase/firestore"
 import { auth, db } from "./firebase"
 import { customerKey, isCurrency, productCost, type CurrencyCode, type Payment, type Product, type Trip, type TripExpense } from "./trip-money"
 import { trackUsage } from "./usage"
@@ -241,6 +241,19 @@ export function saveOrderForm(trip: Pick<Trip, "id" | "orderFormId">, input: Ord
   batch.set(ref, { ...input, ownerId: uid(), requestCount: 0, lastRequestId: "", createdAt: serverTimestamp() })
   batch.update(workspaceDoc("periods", trip.id), { orderFormId: ref.id })
   return { id: ref.id, saved: batch.commit() }
+}
+
+export function watchOrderForm(formId: string, onForm: (form: OrderForm | null) => void, onRequests: (requests: OrderRequest[]) => void, onError: (error: Error) => void): () => void {
+  let stopRequests: (() => void) | undefined
+  const stopForm = onSnapshot(formDoc(formId), { includeMetadataChanges: true }, (snapshot) => {
+    onForm(snapshot.exists() ? toOrderForm(formId, snapshot.data()) : null)
+    // Aturan database mencari pemilik di formulir, jadi permintaan baru bisa dibaca setelah formulirnya tersimpan di server
+    if (stopRequests || !snapshot.exists() || snapshot.metadata.hasPendingWrites) return
+    stopRequests = onSnapshot(formRequests(formId), (list) => onRequests(
+      list.docs.map((item) => toOrderRequest(item.id, item.data({ serverTimestamps: "estimate" }))).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+    ), onError)
+  }, onError)
+  return () => { stopForm(); stopRequests?.() }
 }
 
 export function removeRequest(formId: string, requestId: string): Promise<void> {

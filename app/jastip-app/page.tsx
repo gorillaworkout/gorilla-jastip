@@ -29,7 +29,7 @@ export default function JastipAppPage() {
 
         <section className="pb-16 pt-10 sm:pt-16">
           <h1 className={`${theme.display} max-w-[18ch] text-[2.25rem] leading-[1.1] sm:text-[3.75rem]`}>Know what each jastip trip really earns.</h1>
-          <p className="mt-5 max-w-prose text-lg text-muted-foreground">Orders, shopping list, payments and expenses for one trip in one place. It’s free, and only you can see your customers and numbers.</p>
+          <p className="mt-5 max-w-prose text-lg text-muted-foreground">Orders, shopping list, payments and expenses for one trip in one place. It’s free, and other sellers can’t see your customers or numbers.</p>
           <Button asChild className="mt-7 h-12 px-6 text-base"><Link href="/login">Start with Google</Link></Button>
         </section>
 

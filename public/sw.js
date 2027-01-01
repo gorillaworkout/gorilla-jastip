@@ -3,7 +3,7 @@
    - Navigasi & data halaman: network dulu, jatuh ke cache saat offline.
    - Data Firestore TIDAK lewat sini (ditangani persistence Firebase).
    - API selalu network (butuh internet, mis. Import AI). */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC_CACHE = `jastipdigw-static-${VERSION}`;
 const RUNTIME_CACHE = `jastipdigw-runtime-${VERSION}`;
 const PRECACHE = [

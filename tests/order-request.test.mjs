@@ -18,3 +18,11 @@ test("a link without https still works, other text is refused", () => {
 test("missing or impossible values explain what to fix", () => {
   for (const wrong of [{ customerName: " " }, { phone: "123" }, { itemName: "" }, { quantity: "0" }, { quantity: "100" }, { quantity: "1.5" }, { quantity: "" }]) assert.ok(checkRequest({ ...input, ...wrong }).error, JSON.stringify(wrong))
 })
+
+test("the first mistake named is the first one in the form", () => {
+  const empty = { customerName: "", phone: "", itemName: "", quantity: "", link: "x y", note: "" }
+  assert.match(checkRequest(empty).error, /product/)
+  assert.match(checkRequest({ ...empty, itemName: "Bag" }).error, /link/)
+  assert.match(checkRequest({ ...empty, itemName: "Bag", link: "" }).error, /quantity/)
+  assert.match(checkRequest({ ...empty, itemName: "Bag", link: "", quantity: "1" }).error, /name/)
+})

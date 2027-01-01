@@ -92,7 +92,7 @@ export default function HomePage() {
             <span className="text-lg sm:text-xl md:text-2xl">JastipdiGW</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/jastip-app" className="rounded px-2 py-2 text-sm font-medium text-slate-200 hover:text-white">App for sellers</Link>
+            <Link href="/jastip-app" className="whitespace-nowrap rounded px-1 py-3 text-sm font-medium text-slate-200 hover:text-white sm:px-2">For sellers</Link>
             <Button
               size="icon"
               className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all duration-300 w-10 h-10 sm:w-12 sm:h-12"

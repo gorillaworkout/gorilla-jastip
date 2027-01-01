@@ -5,7 +5,7 @@ import { collection, doc, onSnapshot, query, where, type Query } from "firebase/
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { db } from "@/lib/firebase"
-import { billSettingsDoc, toBillSettings, toCustomer, toExpense, toOrderForm, toOrderRequest, toPayment, toProduct, toTrip, type BillSettings, type Customer, type OrderForm, type OrderRequest } from "@/lib/jastip-data"
+import { billSettingsDoc, toBillSettings, toCustomer, toExpense, toPayment, toProduct, toTrip, watchOrderForm, type BillSettings, type Customer, type OrderForm, type OrderRequest } from "@/lib/jastip-data"
 import { customerKey, type Payment, type Product, type Trip, type TripExpense } from "@/lib/trip-money"
 import { workspaceCollection } from "@/lib/workspace"
 
@@ -94,13 +94,7 @@ export function useOrderForm(formId: string): { form: OrderForm | null; requests
   const [requests, setRequests] = useState<OrderRequest[]>([])
   useEffect(() => {
     if (!user || !db || !formId) return
-    const report = (error: Error) => console.error("Could not load the order link:", error)
-    const list: Query = collection(db, "orderForms", formId, "requests")
-    const stopForm = onSnapshot(doc(db, "orderForms", formId), (snapshot) => setForm(snapshot.exists() ? toOrderForm(formId, snapshot.data()) : null), report)
-    const stopRequests = onSnapshot(list, (snapshot) => setRequests(
-      snapshot.docs.map((item) => toOrderRequest(item.id, item.data({ serverTimestamps: "estimate" }))).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
-    ), report)
-    return () => { stopForm(); stopRequests() }
+    return watchOrderForm(formId, setForm, setRequests, (error) => console.error("Could not load the order link:", error))
   }, [user, formId])
   return { form, requests }
 }
