@@ -4,31 +4,16 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/contexts/auth-context"
-import { useRouter, useSearchParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
-import { RoleError } from "./role-error"
-import { getSafeNextPath } from "@/lib/admin-routes"
 
 export function LoginForm() {
-  const { loginWithGoogle, loading, user } = useAuth()
+  const { loginWithGoogle, logout, loading, user, sessionError } = useAuth()
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [mounted, setMounted] = useState(false)
-  const router = useRouter()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
     setMounted(true)
   }, [])
-
-  // Check role and redirect if admin
-  useEffect(() => {
-    if (!loading && user) {
-      if (user.role === "admin") {
-        router.replace(getSafeNextPath(searchParams.get("next")))
-      }
-      // Non-admin users will stay here and see role error
-    }
-  }, [user, loading, router, searchParams])
 
   const handleGoogleLogin = async () => {
     try {
@@ -54,9 +39,14 @@ export function LoginForm() {
     )
   }
 
-  // Show role error if user is not admin
-  if (user && user.role !== "admin") {
-    return <RoleError />
+  if (user && sessionError) {
+    return (
+      <div className="space-y-4 text-center">
+        <p role="alert" className="text-sm text-red-300">{sessionError}</p>
+        <Button className="w-full" onClick={() => window.location.reload()}>Try again</Button>
+        <Button variant="ghost" className="w-full text-blue-200" onClick={() => void logout()}>Use another account</Button>
+      </div>
+    )
   }
 
   // Show loading while checking role

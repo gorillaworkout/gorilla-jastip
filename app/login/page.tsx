@@ -59,8 +59,8 @@ export default function LoginPage() {
               <h1 className="text-5xl font-bold text-white mb-3 tracking-tight bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
                 JastipdiGW
               </h1>
-              <p className="text-blue-200 text-lg font-medium mb-2">Admin dashboard</p>
-              <p className="text-blue-300/70 text-sm">Sign in to the admin panel</p>
+              <p className="text-blue-200 text-lg font-medium mb-2">Jastip profit tracker</p>
+              <p className="text-blue-300/70 text-sm">Log in with Google to track your own trips</p>
             </div>
 
             {/* Login form - integrated design */}

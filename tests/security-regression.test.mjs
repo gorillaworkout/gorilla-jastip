@@ -22,21 +22,21 @@ test("global business collections are admin-only; monthly expenses are validated
 })
 
 test("Uangkuh is covered by server-side route protection", () => {
-  const routes = read("lib/admin-routes.ts")
+  const routes = read("lib/app-routes.ts")
   const middleware = read("middleware.ts")
   assert.match(routes, /["']\/uangkuh["']/)
   assert.match(middleware, /["']\/uangkuh["']/)
-  assert.match(middleware, /verifyAdminSessionCookie\(session\)/)
+  assert.match(middleware, /readSession\(/)
 })
 
 test("admin session verifies Firebase JWT and stores only signed server claims", () => {
   const route = read("app/api/auth/session/route.ts")
   const verifier = read("lib/server-auth.ts")
   assert.match(route, /verifyFirebaseIdToken\(token\)/)
-  assert.match(route, /isAdminUser/)
+  assert.match(route, /getUserRole/)
   assert.doesNotMatch(route, /cookies\.set\([^\n]+,\s*["']1["']/)
   assert.match(verifier, /createVerify\(["']RSA-SHA256["']\)/)
-  assert.match(verifier, /timingSafeEqual/)
+  assert.match(read("lib/app-routes.ts"), /crypto\.subtle\.verify/)
   assert.doesNotMatch(route, /console\.(?:log|error)\([^\n]*token/i)
 })
 

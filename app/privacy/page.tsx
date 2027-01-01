@@ -24,12 +24,16 @@ export default function PrivacyPage() {
       <p>
         Conversations and transaction proof may be stored in the communication channel you choose (such as WhatsApp) and in the internal system the admin uses to run orders. We cannot guarantee the privacy policies of third-party apps.
       </p>
+      <h2 className="text-white font-semibold pt-2">Accounts and stored data</h2>
+      <p>
+        Your trips, customers and money records are stored in your own account. Other users cannot see them. We run the database, so we can technically access stored data, and we do so only to keep the service working or when you ask for help. We can see your name, email, last visit and how many periods and products you have.
+      </p>
       <h2 className="text-white font-semibold pt-2">Contact</h2>
       <p>
         Send questions about personal data to our official WhatsApp{" "}
         <a className="text-blue-400 hover:underline" href="https://wa.me/6287700600208">+62 877-0060-0208</a>.
       </p>
-      <p className="text-xs text-slate-400">Last updated: September 2026. This is not legal advice.</p>
+      <p className="text-xs text-slate-400">Last updated: January 2027. This is not legal advice.</p>
     </PublicLegalPage>
   )
 }

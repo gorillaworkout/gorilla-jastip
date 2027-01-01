@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { ADMIN_SESSION_COOKIE, isAdminPath, verifyAdminSessionCookie } from "@/lib/admin-routes"
+import { SESSION_COOKIE, pathAccess, readSession } from "@/lib/app-routes"
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
-  if (!isAdminPath(pathname)) {
+  const access = pathAccess(pathname)
+  if (access === "public") {
     return NextResponse.next()
   }
 
-  const session = request.cookies.get(ADMIN_SESSION_COOKIE)?.value
-  if (await verifyAdminSessionCookie(session)) {
+  const session = await readSession(request.cookies.get(SESSION_COOKIE)?.value)
+  if (session) {
+    if (access === "owner" && session.role !== "admin") {
+      return NextResponse.redirect(new URL("/dashboard", request.url))
+    }
     return NextResponse.next()
   }
 
@@ -39,6 +43,8 @@ export const config = {
     "/departures/:path*",
     "/jastipers/manage",
     "/jastipers/manage/:path*",
+    "/users",
+    "/users/:path*",
     "/uangkuh",
     "/uangkuh/:path*",
   ],

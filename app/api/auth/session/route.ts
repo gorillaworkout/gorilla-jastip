@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
-import { ADMIN_SESSION_COOKIE } from "@/lib/admin-routes"
-import { createAdminSession, isAdminUser, verifyFirebaseIdToken } from "@/lib/server-auth"
+import { SESSION_COOKIE } from "@/lib/app-routes"
+import { createSession, getUserRole, verifyFirebaseIdToken } from "@/lib/server-auth"
 
 const MAX_AGE = 60 * 60 * 24
 
@@ -26,11 +26,12 @@ export async function POST(request: Request) {
 
   try {
     const claims = await verifyFirebaseIdToken(token)
-    if (!await isAdminUser(claims.sub, token)) return NextResponse.json({ ok: false }, { status: 403 })
+    const role = await getUserRole(claims.sub, token)
+    if (!role) return NextResponse.json({ ok: false }, { status: 503 })
     // Session outlives the 1h ID token on purpose: role was just verified server-side.
     const expiresAt = Math.floor(Date.now() / 1000) + MAX_AGE
     const response = NextResponse.json({ ok: true })
-    response.cookies.set(ADMIN_SESSION_COOKIE, createAdminSession(claims.sub, expiresAt), sessionCookieOptions())
+    response.cookies.set(SESSION_COOKIE, createSession(claims.sub, role, expiresAt), sessionCookieOptions())
     return response
   } catch {
     return NextResponse.json({ ok: false }, { status: 401 })
@@ -39,6 +40,6 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const response = NextResponse.json({ ok: true })
-  response.cookies.set(ADMIN_SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 })
+  response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 })
   return response
 }

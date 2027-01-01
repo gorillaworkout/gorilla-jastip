@@ -1,4 +1,5 @@
-import { createHmac, createVerify, timingSafeEqual } from "node:crypto"
+import { createHmac, createVerify } from "node:crypto"
+import type { Role } from "./app-routes"
 
 const FIREBASE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
 const MAX_CERT_AGE_MS = 60 * 60 * 1000
@@ -50,16 +51,18 @@ export async function verifyFirebaseIdToken(token: string): Promise<FirebaseClai
   return claims
 }
 
-export async function isAdminUser(uid: string, token: string) {
+// null berarti gagal diperiksa; profil yang belum ada berarti pengguna baru
+export async function getUserRole(uid: string, token: string): Promise<Role | null> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
-  if (!projectId) return false
+  if (!projectId) return null
   const response = await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   })
-  if (!response.ok) return false
+  if (response.status === 404) return "user"
+  if (!response.ok) return null
   const document = await response.json() as { fields?: { role?: { stringValue?: string } } }
-  return document.fields?.role?.stringValue === "admin"
+  return document.fields?.role?.stringValue === "admin" ? "admin" : "user"
 }
 
 export async function authenticateAdminRequest(request: Request) {
@@ -68,7 +71,7 @@ export async function authenticateAdminRequest(request: Request) {
   const token = authorization.slice(7)
   try {
     const claims = await verifyFirebaseIdToken(token)
-    return await isAdminUser(claims.sub, token) ? claims : null
+    return await getUserRole(claims.sub, token) === "admin" ? claims : null
   } catch {
     return null
   }
@@ -80,22 +83,8 @@ function secret() {
   return value
 }
 
-export function createAdminSession(uid: string, expiresAt: number) {
-  const payload = Buffer.from(JSON.stringify({ uid, exp: expiresAt })).toString("base64url")
+export function createSession(uid: string, role: Role, expiresAt: number) {
+  const payload = Buffer.from(JSON.stringify({ uid, role, exp: expiresAt })).toString("base64url")
   const signature = createHmac("sha256", secret()).update(payload).digest("base64url")
   return `${payload}.${signature}`
-}
-
-export function verifyAdminSession(value: string) {
-  const [payload, signature, extra] = value.split(".")
-  if (!payload || !signature || extra) return false
-  const expected = createHmac("sha256", secret()).update(payload).digest()
-  const actual = Buffer.from(signature, "base64url")
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false
-  try {
-    const session = JSON.parse(decodePart(payload)) as { exp?: number; uid?: string }
-    return typeof session.uid === "string" && typeof session.exp === "number" && session.exp > Math.floor(Date.now() / 1000)
-  } catch {
-    return false
-  }
 }

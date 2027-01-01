@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useRouter } from "next/navigation"
 
 export function RoleError() {
-  const { logout, user, sessionError } = useAuth()
+  const { logout, user } = useAuth()
   const router = useRouter()
 
   const handleLogout = async () => {
@@ -24,24 +24,15 @@ export function RoleError() {
           </div>
           <CardTitle className="text-xl text-destructive">Access denied</CardTitle>
           <CardDescription>
-            You do not have access to this system
+            This page is only for the site owner
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-center text-sm text-muted-foreground">
             <p>Email: <span className="font-medium">{user?.email}</span></p>
-            {sessionError ? (
-              <p role="alert" className="mt-2 text-destructive">{sessionError}</p>
-            ) : (
-              <>
-                <p>Role: <span className="font-medium">{user?.role}</span></p>
-                <p className="mt-2">
-                  Only users with the admin role can open this system. Contact the administrator to request access.
-                </p>
-              </>
-            )}
           </div>
           
+          <Button className="w-full" onClick={() => router.push("/dashboard")}>Open my dashboard</Button>
           <Button 
             onClick={handleLogout} 
             variant="outline" 

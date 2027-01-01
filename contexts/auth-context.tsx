@@ -55,26 +55,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             body: JSON.stringify({ token }),
           })
           
+          // Tanpa sesi server, middleware selalu mengembalikan ke /login
+          setSessionError(sessionResponse.ok ? "" : "The server could not start your session. Log in again in a minute.")
+
           // Check if user exists in Firestore
           const userDoc = await getDoc(doc(db, "users", firebaseUser.uid))
           
           if (userDoc.exists()) {
             // User exists, get their data
             const userData = userDoc.data() as Omit<User, "id">
-            // Admin UI is unusable without a server session (middleware would loop to /login).
-            if (userData.role === "admin" && !sessionResponse.ok) {
-              setSessionError("The server could not create the admin session. Log in again or contact the administrator.")
-              setUser({ id: firebaseUser.uid, ...userData, role: "user" })
-              setChinaAccess(await getCinaAccess(firebaseUser.email || ""))
-            } else {
-              setSessionError("")
-              setUser({ id: firebaseUser.uid, ...userData })
-              // Workspace Cina: super admin langsung lolos, selain itu cek allowlist email.
-              setChinaAccess(
-                userData.role === "admin" ||
-                  (await getCinaAccess(firebaseUser.email || "")),
-              )
-            }
+            setUser({ id: firebaseUser.uid, ...userData })
+            // Workspace Cina: super admin langsung lolos, selain itu cek allowlist email.
+            setChinaAccess(
+              userData.role === "admin" ||
+                (await getCinaAccess(firebaseUser.email || "")),
+            )
           } else {
             // New user, create default profile
             const defaultUser: User = {
