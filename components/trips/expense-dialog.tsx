@@ -8,21 +8,25 @@ import type { ExpenseInput } from "@/lib/jastip-data"
 import { amountText, formatMoney, parseAmount, parseRate, rateText, type CurrencyCode, type Trip, type TripExpense } from "@/lib/trip-money"
 import { CurrencyField, RateField } from "./fields"
 
+// Biasanya dibayar dari rumah sebelum berangkat, jadi dalam rupiah
+const PAID_AT_HOME = ["Pesawat", "Hotel"]
+
 interface ExpenseDialogProps {
   trip: Trip
   editing: TripExpense | null
+  startCategory?: string
   lastRate: number
   onSave: (input: ExpenseInput) => void
   onDelete?: () => void
   onClose: () => void
 }
 
-export function ExpenseDialog({ trip, editing, lastRate, onSave, onDelete, onClose }: ExpenseDialogProps) {
-  const [currency, setCurrency] = useState<CurrencyCode>(editing && editing.exchangeRate === 1 ? "IDR" : trip.currency)
-  const [itemName, setItemName] = useState(editing?.itemName ?? "")
+export function ExpenseDialog({ trip, editing, startCategory = "Transport", lastRate, onSave, onDelete, onClose }: ExpenseDialogProps) {
+  const [currency, setCurrency] = useState<CurrencyCode>((editing ? editing.exchangeRate === 1 : PAID_AT_HOME.includes(startCategory)) ? "IDR" : trip.currency)
+  const [itemName, setItemName] = useState(editing?.itemName ?? (startCategory === "Transport" ? "" : expenseCategoryLabel(startCategory)))
   const [price, setPrice] = useState(amountText(editing?.expensePrice ?? 0, currency))
   const [rate, setRate] = useState(rateText(editing && editing.exchangeRate !== 1 ? editing.exchangeRate : lastRate))
-  const [category, setCategory] = useState(editing?.category ?? "Transport")
+  const [category, setCategory] = useState(editing?.category ?? startCategory)
   const [date, setDate] = useState(editing?.date ?? localToday())
   const [notes, setNotes] = useState(editing?.notes ?? "")
   const [error, setError] = useState("")

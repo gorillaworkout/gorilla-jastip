@@ -189,6 +189,27 @@ export function tripSummary({ products, payments, expenses }: TripRecords) {
 
 export type TripSummary = ReturnType<typeof tripSummary>
 
+// Modal trip = biaya perjalanan; kembali kalau untung produk sudah menutupnya
+export function tripPayback({ grossProfit, expenses, margin, cost, received }: Pick<TripSummary, "grossProfit" | "expenses" | "margin" | "cost" | "received">) {
+  if (expenses <= 0) return null
+  const left = Math.max(0, expenses - grossProfit)
+  const capital = cost + expenses
+  return {
+    percent: Math.max(0, Math.floor((grossProfit / expenses) * 100)),
+    left,
+    extra: Math.max(0, grossProfit - expenses),
+    salesNeeded: left > 0 && margin > 0 ? Math.ceil(left / (margin / 100) / 1000) * 1000 : 0,
+    capital,
+    capitalLeft: Math.max(0, capital - received),
+  }
+}
+
+export function expensesByCategory(expenses: Pick<TripExpense, "category" | "totalInIDR">[]): [string, number][] {
+  const totals = new Map<string, number>()
+  for (const { category, totalInIDR } of expenses) totals.set(category, (totals.get(category) ?? 0) + totalInIDR)
+  return [...totals].sort((a, b) => b[1] - a[1])
+}
+
 export function currentTrip<T extends Pick<Trip, "startDate" | "isActive">>(trips: T[]): T | undefined {
   return trips.find((trip) => trip.isActive) ?? [...trips].sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
 }

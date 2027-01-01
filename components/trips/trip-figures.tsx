@@ -1,11 +1,12 @@
 import { RollingMoney } from "@/components/uangkuh/rolling-money"
 import theme from "@/components/uangkuh/uangkuh.module.css"
 import { plural } from "@/lib/plural"
-import { formatMoney, type TripSummary } from "@/lib/trip-money"
+import { formatMoney, tripPayback, type TripSummary } from "@/lib/trip-money"
 import styles from "./trips.module.css"
 
 export function TripFigures({ summary }: { summary: TripSummary }) {
   const loss = summary.netProfit < 0
+  const payback = tripPayback(summary)
   const base = Math.max(summary.sales, summary.cost + summary.expenses, 1)
   const parts = [
     { label: "Products cost", value: summary.cost, color: "var(--move)" },
@@ -18,7 +19,7 @@ export function TripFigures({ summary }: { summary: TripSummary }) {
         <span className={loss ? "text-[color:var(--out)]" : "text-[color:var(--in)]"}><RollingMoney value={Math.round(Math.abs(summary.netProfit))} /></span>{" "}
         {loss ? "loss" : "profit"}
       </p>
-      <p className="mt-1 text-muted-foreground">From {formatMoney(Math.round(summary.sales))} in sales, after products and trip expenses.{summary.unpriced > 0 && ` ${plural(summary.unpriced, "product")} without a selling price yet.`}</p>
+      <p className="mt-1 text-muted-foreground">From {formatMoney(Math.round(summary.sales))} in sales, after products and trip expenses.{payback && (payback.left > 0 ? ` Your jastip covers ${payback.percent}% of the trip.` : " Your jastip paid for the trip.")}{summary.unpriced > 0 && ` ${plural(summary.unpriced, "product")} without a selling price yet.`}</p>
       <div aria-hidden className={`${styles.split} mt-5`}>
         {parts.filter((part) => part.value > 0).map((part) => <span key={part.label} style={{ width: `calc(${(part.value / base) * 100}% - 3px)`, backgroundColor: part.color }} />)}
       </div>

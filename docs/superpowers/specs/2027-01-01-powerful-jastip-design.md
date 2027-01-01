@@ -10,6 +10,7 @@ Replaces Periods, Expenses and Income. `/periods`, `/pengeluaran` and `/pendapat
 - **Orders**: products grouped by customer (name compared without case or outer spaces). Cost = price × rate + extra cost (shipping, tax).
 - **Shopping**: the same products as a checklist, grouped by shop, with a small photo. Products without the flag (older data) count as bought.
 - **Expenses**: trip spending in the trip currency or rupiah.
+- **Payback**: the Expenses tab shows cost per category (flight, hotel, transport and more), how much of it the product profit covers, what is left, and the sales needed to break even.
 - **Money rules**
   - Customer still owes = max(0, total − products marked paid in the old version − payments).
   - Net profit = sales − cost − trip expenses.

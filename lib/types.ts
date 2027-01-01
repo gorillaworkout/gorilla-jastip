@@ -1,4 +1,6 @@
 export type ExpenseCategory =
+  | "Pesawat"
+  | "Hotel"
   | "Transport"
   | "Makan"
   | "Jajan"

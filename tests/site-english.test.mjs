@@ -39,8 +39,8 @@ test("the document, app manifest and offline page declare English", async () => 
 test("trip expense categories keep their stored value and get an English label", async () => {
   const { outputText } = ts.transpileModule(await read("lib/expense-category.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } })
   const { EXPENSE_CATEGORIES, expenseCategoryLabel } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`)
-  assert.deepEqual(EXPENSE_CATEGORIES, ["Transport", "Makan", "Jajan", "Belanja", "Wisata", "Lainnya"])
-  assert.deepEqual(EXPENSE_CATEGORIES.map(expenseCategoryLabel), ["Transport", "Food", "Snacks", "Shopping", "Sightseeing", "Other"])
+  assert.deepEqual(EXPENSE_CATEGORIES, ["Pesawat", "Hotel", "Transport", "Makan", "Jajan", "Belanja", "Wisata", "Lainnya"])
+  assert.deepEqual(EXPENSE_CATEGORIES.map(expenseCategoryLabel), ["Flight", "Hotel", "Transport", "Food", "Snacks", "Shopping", "Sightseeing", "Other"])
   assert.equal(expenseCategoryLabel("other"), "other")
 })
 

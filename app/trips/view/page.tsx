@@ -36,7 +36,7 @@ type View = (typeof VIEWS)[number]
 type Panel =
   | { type: "trip" }
   | { type: "product"; product: Product | null; customer: string }
-  | { type: "expense"; expense: TripExpense | null }
+  | { type: "expense"; expense: TripExpense | null; category?: string }
   | { type: "customer"; name: string }
   | { type: "payment"; customer: CustomerBalance }
   | { type: "bill"; customer: CustomerBalance }
@@ -175,7 +175,7 @@ function TripContent() {
         />
       )}
       {view === "Shopping" && <ShoppingView trip={trip} products={products} photos={photos} onToggle={(product) => save(setBought(product.id, !product.isBought))} onEdit={(product) => setPanel({ type: "product", product, customer: "" })} />}
-      {view === "Expenses" && <ExpensesView trip={trip} expenses={expenses} onAdd={() => setPanel({ type: "expense", expense: null })} onEdit={(expense) => setPanel({ type: "expense", expense })} />}
+      {view === "Expenses" && <ExpensesView trip={trip} summary={summary} expenses={expenses} onAdd={(category) => setPanel({ type: "expense", expense: null, category })} onEdit={(expense) => setPanel({ type: "expense", expense })} />}
       {view === "Order link" && (
         <LinkView
           trip={trip}
@@ -225,6 +225,7 @@ function TripContent() {
         <ExpenseDialog
           trip={trip}
           editing={panel.expense}
+          startCategory={panel.category}
           lastRate={lastRate}
           onSave={(input) => { save(saveExpense(panel.expense?.id ?? null, trip.id, input).saved, panel.expense ? "Expense saved" : "Expense added"); close() }}
           onDelete={panel.expense ? () => { if (panel.expense && confirm(`Delete "${panel.expense.itemName}"?`)) { save(deleteExpense(panel.expense.id), "Expense deleted"); close() } } : undefined}

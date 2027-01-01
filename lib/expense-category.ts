@@ -2,6 +2,8 @@ import type { ExpenseCategory } from "@/lib/types"
 
 // Kunci tersimpan di Firestore, jadi tidak boleh diganti; hanya labelnya yang tampil
 const LABELS: Record<ExpenseCategory, string> = {
+  Pesawat: "Flight",
+  Hotel: "Hotel",
   Transport: "Transport",
   Makan: "Food",
   Jajan: "Snacks",

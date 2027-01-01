@@ -115,3 +115,22 @@ test("decimals are not read as thousands", () => {
   assert.equal(m.parseAmount("0.500", "USD"), 0.5)
   assert.equal(m.parseAmount("1.250.000", "JPY"), 1250000)
 })
+
+test("payback says how much of the trip the jastip profit covers", () => {
+  const trip = { grossProfit: 5000000, expenses: 8000000, margin: 25, cost: 15000000, received: 12000000 }
+  assert.deepEqual(m.tripPayback(trip), { percent: 62, left: 3000000, extra: 0, salesNeeded: 12000000, capital: 23000000, capitalLeft: 11000000 })
+  const good = m.tripPayback({ ...trip, grossProfit: 9000000, received: 30000000 })
+  assert.deepEqual([good.percent, good.left, good.extra, good.salesNeeded, good.capitalLeft], [112, 0, 1000000, 0, 0])
+})
+
+test("payback never claims 100 percent early and copes with no profit or no expenses", () => {
+  const trip = { grossProfit: 999999, expenses: 1000000, margin: 30, cost: 0, received: 0 }
+  assert.equal(m.tripPayback(trip).percent, 99)
+  const loss = m.tripPayback({ ...trip, grossProfit: -500, margin: -5 })
+  assert.deepEqual([loss.percent, loss.left, loss.salesNeeded], [0, 1000500, 0])
+  assert.equal(m.tripPayback({ ...trip, expenses: 0 }), null)
+})
+
+test("expenses add up per category, largest first", () => {
+  assert.deepEqual(m.expensesByCategory([{ category: "Hotel", totalInIDR: 200 }, { category: "Pesawat", totalInIDR: 500 }, { category: "Hotel", totalInIDR: 100 }]), [["Pesawat", 500], ["Hotel", 300]])
+})
