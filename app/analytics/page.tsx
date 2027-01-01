@@ -23,6 +23,7 @@ import { AdminGuard } from "@/components/auth/admin-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { PeriodsService } from "@/lib/periods-service"
+import { axisAmount } from "@/lib/axis-amount"
 import type { Period, PeriodItem } from "@/lib/types"
 
 interface AnalyticsData {
@@ -301,19 +302,25 @@ function AnalyticsContent() {
               </CardHeader>
               <CardContent>
                 <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={analytics.monthlyData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="month" />
-                      <YAxis tickFormatter={(value) => `${value / 1000000}M`} />
-                      <Tooltip
-                        formatter={(value: number) => [formatCurrency(value), ""]}
-                        labelFormatter={(label) => `Month ${label}`}
-                      />
-                      <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} name="Revenue" />
-                      <Line type="monotone" dataKey="profit" stroke="#10b981" strokeWidth={2} name="Profit" />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  {analytics.monthlyData.some((month) => month.products > 0) ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={analytics.monthlyData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="month" />
+                        <YAxis tickFormatter={axisAmount} />
+                        <Tooltip
+                          formatter={(value: number) => [formatCurrency(value), ""]}
+                          labelFormatter={(label) => `Month ${label}`}
+                        />
+                        <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} name="Revenue" />
+                        <Line type="monotone" dataKey="profit" stroke="#10b981" strokeWidth={2} name="Profit" />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <p className="grid h-full place-items-center text-center text-sm text-muted-foreground">
+                      No sales in the last six months for this selection.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
