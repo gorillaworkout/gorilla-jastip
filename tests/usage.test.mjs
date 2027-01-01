@@ -38,7 +38,7 @@ test("only counts are written to the user's own profile", async () => {
 
 test("users are listed newest activity first, and old profiles without counts still show", async () => {
   const stamp = (date) => ({ toDate: () => date })
-  const rows = { old: { email: "old@x.id", role: "user" }, ana: { name: "Ana", email: "ana@x.id", role: "user", createdAt: stamp(ago(99)), lastActiveAt: stamp(ago(5)), tripCount: 1, productCount: 4 }, boss: { name: "Boss", email: "boss@x.id", role: "admin", lastActiveAt: stamp(now) } }
+  const rows = { old: { email: "old@x.id", role: "user", name: { a: 1 } }, ana: { name: "Ana", email: "ana@x.id", role: "user", createdAt: stamp(ago(99)), lastActiveAt: stamp(ago(5)), tripCount: 1, productCount: 4 }, boss: { name: "Boss", email: "boss@x.id", role: "admin", lastActiveAt: stamp(now) } }
   const { listUsers } = await load({ db: {}, collection: () => "users", getDocsFromServer: async () => ({ docs: Object.entries(rows).map(([id, data]) => ({ id, data: () => data })) }) })
   const users = await listUsers()
   assert.deepEqual(users.map((user) => user.id), ["boss", "ana", "old"])
@@ -52,5 +52,15 @@ test("the users page is for the owner and shows no customer data", async () => {
 })
 
 test("recording usage never blocks login", async () => {
-  assert.match(await read("contexts/auth-context.tsx"), /void recordUsage\([^)]*\)\.catch\(/)
+  assert.match(await read("lib/usage.ts"), /void recordUsage\([^)]*\)\.catch\(/)
+})
+
+test("counts follow every added or deleted period and product", async () => {
+  const source = await read("lib/periods-service.ts")
+  for (const name of ["createPeriod", "deletePeriod", "addItem", "deleteItem", "addCustomerWithItems"]) {
+    const start = source.indexOf(`static async ${name}(`)
+    assert.ok(start > 0, name)
+    assert.match(source.slice(start, source.indexOf("\n  static ", start + 1)), /trackUsage\(/, name)
+  }
+  assert.match(await read("app/dashboard/page.tsx"), /onDone=[\s\S]{0,160}trackUsage\(/)
 })

@@ -14,6 +14,13 @@ function sessionCookieOptions() {
   }
 }
 
+// Cookie akun sebelumnya ikut dihapus supaya perannya tidak terpakai
+function refuse(status: number) {
+  const response = NextResponse.json({ ok: false }, { status })
+  response.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 })
+  return response
+}
+
 export async function POST(request: Request) {
   let token = ""
   try {
@@ -27,14 +34,14 @@ export async function POST(request: Request) {
   try {
     const claims = await verifyFirebaseIdToken(token)
     const role = await getUserRole(claims.sub, token)
-    if (!role) return NextResponse.json({ ok: false }, { status: 503 })
+    if (!role) return refuse(503)
     // Session outlives the 1h ID token on purpose: role was just verified server-side.
     const expiresAt = Math.floor(Date.now() / 1000) + MAX_AGE
     const response = NextResponse.json({ ok: true })
     response.cookies.set(SESSION_COOKIE, createSession(claims.sub, role, expiresAt), sessionCookieOptions())
     return response
   } catch {
-    return NextResponse.json({ ok: false }, { status: 401 })
+    return refuse(401)
   }
 }
 

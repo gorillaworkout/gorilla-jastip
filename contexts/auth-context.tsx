@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import { 
   type User as FirebaseUser, 
   signInWithPopup, 
@@ -11,7 +11,7 @@ import {
 } from "firebase/auth"
 import { doc, getDoc, setDoc } from "firebase/firestore"
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase"
-import { isUsageDue, recordUsage } from "@/lib/usage"
+import { isUsageDue, trackUsage } from "@/lib/usage"
 import type { User } from "@/lib/types"
 import { getCinaAccess } from "@/lib/cina-service"
 
@@ -23,10 +23,24 @@ interface AuthContextType {
   chinaAccess: boolean
   loginWithGoogle: () => Promise<void>
   logout: () => Promise<void>
+  renewSession: () => Promise<"active" | "renewed" | "failed">
   isConfigured: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+// Cache Firestore dipakai bersama antar tab: tab lain bisa masih memakai akun
+// sebelumnya sekitar satu detik, dan selama itu profil akun baru ditolak.
+async function readProfile(uid: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await getDoc(doc(db!, "users", uid))
+    } catch (error) {
+      if (attempt === 5 || (error as { code?: string }).code !== "permission-denied") throw error
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    }
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -34,6 +48,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [sessionError, setSessionError] = useState("")
   const [chinaAccess, setChinaAccess] = useState(false)
+  const sessionStartedAt = useRef(0)
+
+  // Tanpa sesi server, middleware selalu mengembalikan ke /login
+  const startSession = useCallback(async (firebaseUser: FirebaseUser) => {
+    let ok = false
+    try {
+      const token = await firebaseUser.getIdToken()
+      const response = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      })
+      ok = response.ok
+    } catch (error) {
+      console.error("Error starting the server session:", error)
+    }
+    if (auth?.currentUser?.uid === firebaseUser.uid) {
+      sessionStartedAt.current = ok ? Date.now() : 0
+      setSessionError(ok ? "" : "The server could not start your session. Log in again in a minute.")
+    }
+    return ok
+  }, [])
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -41,7 +77,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    let latest = 0
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // Akun bisa berganti sebelum pemeriksaan selesai; jawaban lama diabaikan
+      const turn = ++latest
+      const isCurrent = () => turn === latest
+      setLoading(true)
+      setUser(null)
+      setFirebaseUser(null)
+      setChinaAccess(false)
+      setSessionError("")
+
       if (firebaseUser) {
         try {
           // Check if Firestore is available
@@ -49,52 +95,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             throw new Error("Firestore database not available")
           }
 
-          const token = await firebaseUser.getIdToken()
-          const sessionResponse = await fetch("/api/auth/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token }),
-          })
-          
-          // Tanpa sesi server, middleware selalu mengembalikan ke /login
-          setSessionError(sessionResponse.ok ? "" : "The server could not start your session. Log in again in a minute.")
+          await startSession(firebaseUser)
+          if (!isCurrent()) return
 
           // Check if user exists in Firestore
-          const userDoc = await getDoc(doc(db, "users", firebaseUser.uid))
-          
+          const userDoc = await readProfile(firebaseUser.uid)
+          if (!isCurrent()) return
+
+          let profile: User
           if (userDoc.exists()) {
-            // User exists, get their data
-            const userData = userDoc.data() as Omit<User, "id">
-            setUser({ id: firebaseUser.uid, ...userData })
-            // Workspace Cina: super admin langsung lolos, selain itu cek allowlist email.
-            setChinaAccess(
-              userData.role === "admin" ||
-                (await getCinaAccess(firebaseUser.email || "")),
-            )
+            profile = { ...(userDoc.data() as Omit<User, "id">), id: firebaseUser.uid }
           } else {
             // New user, create default profile
-            const defaultUser: User = {
+            profile = {
               id: firebaseUser.uid,
               email: firebaseUser.email || "",
-              name: firebaseUser.displayName || "User",
+              name: (firebaseUser.displayName || "User").slice(0, 200),
               role: "user", // Default role
               createdAt: new Date(),
             }
-            
-            // Save to Firestore
-            await setDoc(doc(db, "users", firebaseUser.uid), defaultUser)
-            setUser(defaultUser)
-            setChinaAccess(await getCinaAccess(firebaseUser.email || ""))
+            await setDoc(doc(db, "users", firebaseUser.uid), profile)
           }
-          
+
+          // Workspace Cina: super admin langsung lolos, selain itu cek allowlist email.
+          const china = profile.role === "admin" || (await getCinaAccess(firebaseUser.email || ""))
+          if (!isCurrent()) return
+
+          setChinaAccess(china)
           setFirebaseUser(firebaseUser)
+          setUser(profile)
 
           const lastActiveAt = userDoc.data()?.lastActiveAt?.toDate?.() ?? null
-          if (isUsageDue(lastActiveAt, new Date())) {
-            void recordUsage(firebaseUser.uid).catch((error) => console.error("Could not record usage:", error))
-          }
+          if (isUsageDue(lastActiveAt, new Date())) trackUsage(firebaseUser.uid)
         } catch (error) {
           console.error("Error handling user auth state:", error)
+          if (!isCurrent()) return
+          setSessionError("Could not load your account. Check your connection and try again.")
         }
       } else {
         try {
@@ -102,15 +138,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           console.error("Error clearing auth session:", error)
         }
-        setUser(null)
-        setFirebaseUser(null)
-        setChinaAccess(false)
+        if (!isCurrent()) return
       }
       setLoading(false)
     })
 
-    return () => unsubscribe()
-  }, [])
+    return () => {
+      latest++
+      unsubscribe()
+    }
+  }, [startSession])
+
+  const renewSession = useCallback(async () => {
+    if (Date.now() - sessionStartedAt.current < 60_000) return "active"
+    return auth?.currentUser && (await startSession(auth.currentUser)) ? "renewed" : "failed"
+  }, [startSession])
 
   const loginWithGoogle = async () => {
     if (!auth) {
@@ -182,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     chinaAccess,
     loginWithGoogle,
     logout,
+    renewSession,
     isConfigured: !!isFirebaseConfigured,
   }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { Fragment, useEffect } from "react"
 import { useAuth } from "@/contexts/auth-context"
 import { usePathname, useRouter } from "next/navigation"
 import { RoleError } from "./role-error"
@@ -34,5 +34,5 @@ export function AdminGuard({ children }: AdminGuardProps) {
     return <RoleError />
   }
 
-  return <>{children}</>
+  return <Fragment key={user.id}>{children}</Fragment>
 }

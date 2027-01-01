@@ -18,5 +18,5 @@ test("token verification tolerates clock skew and refreshes rotated keys", () =>
 
 test("client stops admin redirects when the server rejects the session", () => {
   const ctx = read("contexts/auth-context.tsx")
-  assert.match(ctx, /sessionResponse\.ok/)
+  assert.match(ctx, /setSessionError\(ok \? ""/)
 })

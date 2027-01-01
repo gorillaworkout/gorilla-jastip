@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandedAuthLoading } from "./branded-auth-loading";
@@ -45,5 +45,5 @@ export function ChinaGuard({ children }: ChinaGuardProps) {
     );
   }
 
-  return <>{children}</>;
+  return <Fragment key={user.id}>{children}</Fragment>;
 }

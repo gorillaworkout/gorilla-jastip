@@ -43,8 +43,8 @@ function UsersContent() {
         <div className="admin-page">
           <header className="admin-page-header">
             <h1 className="text-3xl font-bold tracking-tight">Users</h1>
-            <p className="mt-1 max-w-prose text-muted-foreground">Counts update when a user opens the site. Their customers, products and amounts stay private.</p>
           </header>
+          <p className="max-w-prose text-sm text-muted-foreground">Counts update when a user opens the site or adds a period or product. Their customers, products and amounts stay private.</p>
 
           {failed ? (
             <div role="alert" className="space-y-3">

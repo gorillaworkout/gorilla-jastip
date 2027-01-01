@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { Loader2 } from "lucide-react"
 
 export function LoginForm() {
-  const { loginWithGoogle, logout, loading, user, sessionError } = useAuth()
+  const { loginWithGoogle, logout, loading, sessionError } = useAuth()
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [mounted, setMounted] = useState(false)
 
@@ -39,7 +39,7 @@ export function LoginForm() {
     )
   }
 
-  if (user && sessionError) {
+  if (sessionError) {
     return (
       <div className="space-y-4 text-center">
         <p role="alert" className="text-sm text-red-300">{sessionError}</p>

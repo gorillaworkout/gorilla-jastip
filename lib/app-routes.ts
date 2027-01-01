@@ -25,7 +25,8 @@ export function pathAccess(pathname: string): "public" | "member" | "owner" {
 
 export function getSafeNextPath(next: string | null | undefined): string {
   if (!next) return "/dashboard"
-  if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard"
+  // Browser membaca "\" sebagai "/" dan membuang karakter kontrol, jadi bisa menjadi "//situs-lain"
+  if (!next.startsWith("/") || next.startsWith("//") || /[\\\x00-\x1f]/.test(next)) return "/dashboard"
   if (next.startsWith("/login")) return "/dashboard"
   return next
 }

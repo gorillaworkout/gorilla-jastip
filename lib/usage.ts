@@ -34,6 +34,11 @@ export async function recordUsage(uid: string): Promise<void> {
   })
 }
 
+// Tidak ditunggu: gagal mencatat jumlah tidak boleh mengganggu pekerjaan pengguna
+export function trackUsage(uid: string): void {
+  void recordUsage(uid).catch((error) => console.error("Could not record usage:", error))
+}
+
 export async function listUsers(): Promise<SiteUser[]> {
   if (!db) throw new Error("Firestore database not initialized")
   const snapshot = await getDocsFromServer(collection(db, "users"))
@@ -42,7 +47,7 @@ export async function listUsers(): Promise<SiteUser[]> {
       const data = item.data()
       return {
         id: item.id,
-        name: data.name ?? "",
+        name: typeof data.name === "string" ? data.name : "",
         email: data.email ?? "",
         role: data.role === "admin" ? "admin" : "user",
         joinedAt: data.createdAt?.toDate?.() ?? null,

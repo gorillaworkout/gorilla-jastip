@@ -28,6 +28,9 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow create: if request.auth != null && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['id', 'email', 'name', 'role', 'createdAt'])
+        && request.resource.data.id == userId
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.createdAt is timestamp
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == "user";
       allow update: if request.auth != null && request.auth.uid == userId
@@ -85,7 +88,8 @@ service cloud.firestore {
     // Workspace tim Jastip Cina: super admin atau email terdaftar di cina-team.
     function isChinaTeam() {
       return request.auth != null
-        && (isAdmin() || exists(/databases/$(database)/documents/cina-team/$(request.auth.token.email)));
+        && (isAdmin() || (request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/cina-team/$(request.auth.token.email))));
     }
 
     match /cina-orders/{document} {

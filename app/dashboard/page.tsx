@@ -17,6 +17,7 @@ import { ExpensesService } from "@/lib/expenses-service"
 import { IncomesService } from "@/lib/incomes-service"
 import { JastiperService } from "@/lib/jastiper-service"
 import { PeriodsService } from "@/lib/periods-service"
+import { trackUsage } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 import type { Expense, Income, Jastiper, Period } from "@/lib/types"
 
@@ -121,7 +122,7 @@ function DashboardContent() {
             </Card>
           )}
 
-          {isOwner && <MoveDataCard onDone={() => setReloadKey((key) => key + 1)} />}
+          {isOwner && <MoveDataCard onDone={() => { setReloadKey((key) => key + 1); if (user) trackUsage(user.id) }} />}
           {!isConfigured && <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Firebase is not configured.</AlertDescription></Alert>}
           {error && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
 

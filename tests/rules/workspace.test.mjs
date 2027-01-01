@@ -72,6 +72,10 @@ test("a new profile must use its own email and the user role", async () => {
   const mine = doc(as("cici"), "users/cici")
   await assertFails(setDoc(mine, { ...profile("cici"), email: "ana@x.id" }))
   await assertFails(setDoc(mine, profile("cici", "admin")))
+  await assertFails(setDoc(mine, { ...profile("cici"), name: { a: 1 } }))
+  await assertFails(setDoc(mine, { ...profile("cici"), name: "x".repeat(201) }))
+  await assertFails(setDoc(mine, { ...profile("cici"), id: "ana" }))
+  await assertFails(setDoc(mine, { ...profile("cici"), createdAt: "today" }))
   await assertSucceeds(setDoc(mine, profile("cici")))
 })
 
@@ -80,4 +84,13 @@ test("old shared data stays closed to users", async () => {
     await assertFails(getDocs(collection(as("ana"), name)))
     await assertFails(getDoc(doc(as("ana"), `${name}/old`)))
   }
+})
+
+test("China data needs a verified team email", async () => {
+  await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "cina-team/member@x.id"), { email: "member@x.id" }))
+  const member = (verified) => env.authenticatedContext("member", { email: "member@x.id", email_verified: verified }).firestore()
+  await assertFails(getDocs(collection(member(false), "cina-orders")))
+  await assertSucceeds(getDocs(collection(member(true), "cina-orders")))
+  await assertSucceeds(getDoc(doc(member(true), "cina-team/member@x.id")))
+  await assertFails(getDocs(collection(as("ana"), "cina-orders")))
 })

@@ -58,7 +58,22 @@ test("the role comes from the profile, and a failed lookup gives no role", async
 })
 
 test("a failed session keeps people on the login page instead of redirecting forever", async () => {
-  assert.match(await read("components/auth/role-redirect.tsx"), /!loading && user && !sessionError/)
+  assert.match(await read("components/auth/role-redirect.tsx"), /if \(loading \|\| !user \|\| sessionError\) return/)
   assert.doesNotMatch(await read("components/auth/login-form.tsx"), /router\.replace|RoleError/)
   assert.match(await read("contexts/auth-context.tsx"), /The server could not start your session\. Log in again in a minute\./)
+})
+
+test("login never sends people to another website", async () => {
+  const { getSafeNextPath } = await load("lib/app-routes.ts")
+  for (const next of ["/\\evil.com", "//evil.com", "https://evil.com", "/\t/evil.com", "/\n/evil.com", "/login?next=/x", null]) {
+    assert.equal(getSafeNextPath(next), "/dashboard", String(next))
+  }
+  assert.equal(getSafeNextPath("/periods?tab=1"), "/periods?tab=1")
+})
+
+test("a refused session also clears the previous account's cookie", async () => {
+  const route = await read("app/api/auth/session/route.ts")
+  const post = route.slice(route.indexOf("export async function POST"), route.indexOf("export async function DELETE"))
+  assert.match(post, /return refuse\(503\)/)
+  assert.match(post, /return refuse\(401\)/)
 })

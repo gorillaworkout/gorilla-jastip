@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useEffect } from "react"
+import { Fragment, useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { BrandedAuthLoading } from "./branded-auth-loading"
@@ -30,5 +30,5 @@ export function AuthGuard({ children }: AuthGuardProps) {
     return <BrandedAuthLoading message="Redirecting to login..." />
   }
 
-  return <>{children}</>
+  return <Fragment key={user.id}>{children}</Fragment>
 }

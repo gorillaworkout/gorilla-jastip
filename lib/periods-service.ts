@@ -12,6 +12,7 @@ import {
   Timestamp,
   where
 } from "firebase/firestore"
+import { trackUsage } from "./usage"
 import { workspaceCollection, workspaceDoc } from "./workspace"
 import { Period, PeriodItem, CreatePeriodData, CreateItemData, UpdatePeriodData, UpdateItemData } from "./types"
 
@@ -83,6 +84,7 @@ export class PeriodsService {
       }
 
       const docRef = await addDoc(workspaceCollection(PERIODS_COLLECTION), periodData)
+      trackUsage(currentUser.uid)
       return docRef.id
     } catch (error) {
       console.error("Error creating period:", error)
@@ -215,7 +217,7 @@ export class PeriodsService {
   // Delete period
   static async deletePeriod(id: string): Promise<void> {
     try {
-      this.checkAuth()
+      const currentUser = this.checkAuth()
       
       if (!db) {
         throw new Error("Firestore database not initialized")
@@ -227,6 +229,7 @@ export class PeriodsService {
       }
       const docRef = workspaceDoc(PERIODS_COLLECTION, id)
       await deleteDoc(docRef)
+      trackUsage(currentUser.uid)
     } catch (error) {
       console.error("Error deleting period:", error)
       if (error instanceof Error) {
@@ -309,6 +312,8 @@ export class PeriodsService {
       const itemRef = await addDoc(workspaceCollection(ITEMS_COLLECTION), itemData)
 
       console.log(`Item added successfully with ID: ${itemRef.id}`)
+
+      trackUsage(currentUser.uid)
 
       // Update period statistics
       await this.updatePeriodStatistics(periodId)
@@ -400,7 +405,7 @@ export class PeriodsService {
   // Delete item
   static async deleteItem(itemId: string): Promise<void> {
     try {
-      this.checkAuth()
+      const currentUser = this.checkAuth()
       
       if (!db) {
         throw new Error("Firestore database not initialized")
@@ -417,6 +422,7 @@ export class PeriodsService {
         // Delete the item
         const docRef = workspaceDoc(ITEMS_COLLECTION, itemId)
         await deleteDoc(docRef)
+        trackUsage(currentUser.uid)
 
         console.log(`Item ${itemId} deleted successfully`)
 
@@ -585,6 +591,8 @@ export class PeriodsService {
         const itemRef = await addDoc(workspaceCollection(ITEMS_COLLECTION), itemData)
         itemIds.push(itemRef.id)
       }
+
+      trackUsage(currentUser.uid)
 
       // Update period statistics
       await this.updatePeriodStatistics(periodId)
