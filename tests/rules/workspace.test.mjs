@@ -94,3 +94,14 @@ test("China data needs a verified team email", async () => {
   await assertSucceeds(getDoc(doc(member(true), "cina-team/member@x.id")))
   await assertFails(getDocs(collection(as("ana"), "cina-orders")))
 })
+
+test("old shared data is a read-only backup, also for the owner", async () => {
+  await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "monthly-expenses/old"), { a: 0 }))
+  for (const name of [...NAMES, "monthly-expenses"]) {
+    const old = doc(as("owner"), `${name}/old`)
+    await assertSucceeds(getDoc(old))
+    await assertFails(updateDoc(old, { a: 1 }))
+    await assertFails(deleteDoc(old))
+    await assertFails(setDoc(doc(as("owner"), `${name}/new`), { a: 1 }))
+  }
+})

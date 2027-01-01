@@ -11,14 +11,11 @@ test("Firestore prevents self role escalation and keeps finance ownership", () =
   assert.match(rules, /match \/financeUsers\/\{userId\}[\s\S]*request\.auth\.uid == userId[\s\S]*match \/\{subcollection\}\/\{document\}[\s\S]*request\.auth\.uid == userId/)
 })
 
-test("global business collections are admin-only; monthly expenses are validated", () => {
+test("old shared business data is a read-only backup for the owner", () => {
   const rules = read("firestore.rules")
-  for (const name of ["periods", "periodItems", "expenses", "incomes"]) {
-    assert.match(rules, new RegExp(`match /${name}/\\{document\\} \\{[\\s\\S]*?allow read, write: if isAdmin\\(\\);`))
+  for (const name of ["periods", "periodItems", "expenses", "incomes", "monthly-expenses"]) {
+    assert.match(rules, new RegExp(`match /${name}/\\{document\\} \\{\\s*allow read: if isAdmin\\(\\);\\s*allow write: if false;`))
   }
-  assert.match(rules, /match \/monthly-expenses\/\{document\}[\s\S]*allow read: if isAdmin\(\);/)
-  assert.match(rules, /allow create, update: if isAdmin\(\) && validMonthlyExpense\(\);/)
-  assert.match(rules, /request\.resource\.data\.keys\(\)\.hasOnly/)
 })
 
 test("Uangkuh is covered by server-side route protection", () => {
