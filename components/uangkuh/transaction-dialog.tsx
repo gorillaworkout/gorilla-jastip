@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { MAX_DIGITS } from "./form-dialog"
 import { WALLETS, categoryLabel, digits, localToday, money, walletName, type Category, type Kind, type Transaction, type TransactionInput } from "./shared"
 import { uangkuhTheme } from "./theme"
 import styles from "./uangkuh.module.css"
@@ -17,7 +18,6 @@ export const KINDS: { value: Kind; label: string; color: string }[] = [
 ]
 
 const NOTES = [100, 50, 20, 10, 5, 2] as const
-export const MAX_DIGITS = 12
 
 interface TransactionDialogProps {
   editing: Transaction | null

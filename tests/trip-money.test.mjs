@@ -102,3 +102,9 @@ test("the WhatsApp link works with and without a number", () => {
   assert.equal(m.whatsappLink("0812 3456 789", "Hi & bye"), "https://wa.me/628123456789?text=Hi%20%26%20bye")
   assert.equal(m.whatsappLink("", "Hi"), "https://wa.me/?text=Hi")
 })
+
+test("unpaid bills join one customer across trips, largest first", () => {
+  const trips = [{ id: "t", name: "T", startDate: "2026-01-01" }, { id: "u", name: "U", startDate: "2026-05-01" }]
+  const list = m.unpaidBills(trips, [product("Ana", 100, 0), product("ana", 50, 0, { tripId: "u" }), product("Budi", 500, 0), product("Citra", 70, 0)], [payment("Citra", 70)])
+  assert.deepEqual(list.map((p) => [p.name, p.due, p.bills.map((b) => b.trip.id)]), [["Budi", 500, ["t"]], ["Ana", 150, ["t", "u"]]])
+})

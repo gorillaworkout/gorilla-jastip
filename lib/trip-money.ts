@@ -200,3 +200,21 @@ export function whatsappNumber(phone: string): string {
 }
 
 export const whatsappLink = (phone: string, text: string) => `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text)}`
+
+export interface UnpaidBill { trip: Trip; customer: CustomerBalance }
+export interface UnpaidPerson { key: string; name: string; due: number; bills: UnpaidBill[] }
+
+export function unpaidBills(trips: Trip[], products: Product[], payments: Payment[]): UnpaidPerson[] {
+  const people = new Map<string, UnpaidPerson>()
+  for (const trip of [...trips].sort((a, b) => a.startDate.localeCompare(b.startDate))) {
+    const balances = customerBalances(products.filter((p) => p.tripId === trip.id), payments.filter((p) => p.tripId === trip.id))
+    for (const customer of balances) {
+      if (customer.due <= 0) continue
+      const person = people.get(customer.key) ?? { key: customer.key, name: customer.name, due: 0, bills: [] }
+      person.due += customer.due
+      person.bills.push({ trip, customer })
+      people.set(customer.key, person)
+    }
+  }
+  return [...people.values()].sort((a, b) => b.due - a.due)
+}
