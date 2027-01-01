@@ -26,7 +26,14 @@ export default function PrivacyPage() {
       </p>
       <h2 className="text-white font-semibold pt-2">Accounts and stored data</h2>
       <p>
-        Your trips, customers and money records are stored in your own account. Other users cannot see them. We run the database, so we can technically access stored data, and we do so only to keep the service working or when you ask for help. We can see your name, email, last visit and how many periods and products you have.
+        Your trips, customers and money records are stored in your own account. Other users cannot see them. We run the database, so we can technically access stored data, and we do so only to keep the service working or when you ask for help. We can see your name, email, last visit and how many trips and products you have.
+      </p>
+      <p>
+        You can download your data as an Excel file or delete your account in Settings. Deleting removes your trips, customers, payments, photos, order links and money records from the app. Copies in database backups disappear within 7 days.
+      </p>
+      <h2 className="text-white font-semibold pt-2">Order links</h2>
+      <p>
+        When you send an order through a seller’s order link, your name, WhatsApp number and order are stored for that seller. Only that seller can read them in the app. Ask the seller, or us, if you want them removed.
       </p>
       <h2 className="text-white font-semibold pt-2">Contact</h2>
       <p>

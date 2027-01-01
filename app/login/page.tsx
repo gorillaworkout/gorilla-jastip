@@ -60,7 +60,7 @@ export default function LoginPage() {
                 JastipdiGW
               </h1>
               <p className="text-blue-200 text-lg font-medium mb-2">Jastip profit tracker</p>
-              <p className="text-blue-300/70 text-sm">Log in with Google to track your own trips</p>
+              <p className="text-blue-300/70 text-sm">Log in with Google to track your own trips. <Link href="/jastip-app" className="text-blue-200 underline underline-offset-4">See what it does</Link></p>
             </div>
 
             {/* Login form - integrated design */}

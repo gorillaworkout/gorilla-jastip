@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ShieldCheck, Clock, Sparkles, ArrowRight, LogIn } from "lucide-react"
 import Image from "next/image"
+import Link from "next/link"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { TripsService, type DepartureTrip } from "@/lib/trips-service"
 import OsakaTripBanner from "@/components/osaka-trip-banner"
@@ -91,6 +92,7 @@ export default function HomePage() {
             <span className="text-lg sm:text-xl md:text-2xl">JastipdiGW</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
+            <Link href="/jastip-app" className="rounded px-2 py-2 text-sm font-medium text-slate-200 hover:text-white">App for sellers</Link>
             <Button
               size="icon"
               className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all duration-300 w-10 h-10 sm:w-12 sm:h-12"

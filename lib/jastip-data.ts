@@ -80,7 +80,7 @@ const uid = () => {
 
 const LIMIT = 450
 
-async function deleteAll(refs: DocumentReference[]) {
+export async function deleteAll(refs: DocumentReference[]) {
   for (let i = 0; i < refs.length; i += LIMIT) {
     const batch = writeBatch(db!)
     for (const ref of refs.slice(i, i + LIMIT)) batch.delete(ref)

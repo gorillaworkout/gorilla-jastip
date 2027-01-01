@@ -7,6 +7,7 @@ import { LogOut, ShieldCheck, User } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
+import { DataCard } from "@/components/settings/data-card"
 import { MobileHeader } from "@/components/layout/mobile-header"
 
 function SettingsContent() {
@@ -20,7 +21,7 @@ function SettingsContent() {
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:px-6 md:py-8">
           <header className="hidden md:block">
             <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-            <p className="mt-1 text-muted-foreground">Your account.</p>
+            <p className="mt-1 text-muted-foreground">Your account and data.</p>
           </header>
 
           <Card className="shadow-sm">
@@ -48,6 +49,8 @@ function SettingsContent() {
               )}
             </CardContent>
           </Card>
+
+          <DataCard />
 
           <Card className="border-primary/20 bg-primary/[0.03] shadow-sm">
             <CardHeader className="pb-3">
