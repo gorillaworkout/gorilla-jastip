@@ -3,7 +3,7 @@
 import { plural } from "@/lib/plural"
 import { expenseCategoryLabel } from "@/lib/expense-category"
 import { useEffect, useState, useMemo } from "react"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -586,8 +586,8 @@ function PengeluaranContent() {
 
 export default function PengeluaranPage() {
   return (
-    <AdminGuard>
+    <AuthGuard>
       <PengeluaranContent />
-    </AdminGuard>
+    </AuthGuard>
   )
 }

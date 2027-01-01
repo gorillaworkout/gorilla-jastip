@@ -2,7 +2,7 @@
 
 import { plural } from "@/lib/plural"
 import { useEffect, useState } from "react"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -227,9 +227,9 @@ function PendapatanContent() {
 
 export default function PendapatanPage() {
   return (
-    <AdminGuard>
+    <AuthGuard>
       <PendapatanContent />
-    </AdminGuard>
+    </AuthGuard>
   )
 }
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { LogOut, ShieldCheck, User } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 
@@ -20,7 +20,7 @@ function SettingsContent() {
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:px-6 md:py-8">
           <header className="hidden md:block">
             <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-            <p className="mt-1 text-muted-foreground">Your account and access.</p>
+            <p className="mt-1 text-muted-foreground">Your account.</p>
           </header>
 
           <Card className="shadow-sm">
@@ -40,10 +40,12 @@ function SettingsContent() {
                 <span className="text-sm text-muted-foreground">Email</span>
                 <span className="min-w-0 break-all font-medium">{user?.email || "—"}</span>
               </div>
-              <div className="grid gap-1 p-4 sm:grid-cols-[120px_1fr] sm:items-center">
-                <span className="text-sm text-muted-foreground">Access</span>
-                <div><Badge variant="secondary" className="capitalize">{user?.role || "—"}</Badge></div>
-              </div>
+              {user?.role === "admin" && (
+                <div className="grid gap-1 p-4 sm:grid-cols-[120px_1fr] sm:items-center">
+                  <span className="text-sm text-muted-foreground">Access</span>
+                  <div><Badge variant="secondary" className="capitalize">{user?.role || "—"}</Badge></div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -51,7 +53,7 @@ function SettingsContent() {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <ShieldCheck className="h-5 w-5 text-primary" />
-                Admin session
+                Session
               </CardTitle>
               <CardDescription>Log out when you finish on a shared device.</CardDescription>
             </CardHeader>
@@ -69,5 +71,5 @@ function SettingsContent() {
 }
 
 export default function SettingsPage() {
-  return <AdminGuard><SettingsContent /></AdminGuard>
+  return <AuthGuard><SettingsContent /></AuthGuard>
 }

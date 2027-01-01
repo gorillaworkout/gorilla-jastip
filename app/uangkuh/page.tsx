@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, increment, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, type WriteBatch } from "firebase/firestore"
 import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { Button } from "@/components/ui/button"
@@ -150,7 +150,8 @@ const dayLabel = (date: string, withYear: boolean) => {
 }
 
 function UangkuhContent() {
-  const { firebaseUser } = useAuth()
+  const { firebaseUser, user } = useAuth()
+  const isOwner = user?.role === "admin"
   const { plans, loaded } = usePlans(firebaseUser?.uid)
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [transactionsLoaded, setTransactionsLoaded] = useState(false)
@@ -757,7 +758,7 @@ function UangkuhContent() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className={`${uangkuhTheme} w-64`}>
-                    <DropdownMenuItem className="min-h-11" onSelect={() => aiInput.current?.click()}>Import statement photo or PDF</DropdownMenuItem>
+                    {isOwner && <DropdownMenuItem className="min-h-11" onSelect={() => aiInput.current?.click()}>Import statement photo or PDF</DropdownMenuItem>}
                     <DropdownMenuItem className="min-h-11" onSelect={() => csvInput.current?.click()}>Import CSV file</DropdownMenuItem>
                     <DropdownMenuItem className="min-h-11" disabled={!visibleTransactions.length} onSelect={exportCsv}>Export {plural(visibleTransactions.length, "transaction")} to CSV</DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -841,7 +842,7 @@ function UangkuhContent() {
               </div>
 
               {days.length === 0 ? (
-                <p className="py-10 text-muted-foreground">{filtering ? "No transactions match these filters." : "No transactions yet. Add one, or import a bank statement from the menu above."}</p>
+                <p className="py-10 text-muted-foreground">{filtering ? "No transactions match these filters." : `No transactions yet. Add one, or import a ${isOwner ? "bank statement" : "CSV file"} from the menu above.`}</p>
               ) : (
                 days.map((day) => (
                   <div key={day.date} className="mt-5">
@@ -905,4 +906,4 @@ function Notice({ tone = "info", onClose, children }: { tone?: "info" | "error";
   )
 }
 
-export default function UangkuhPage() { return <AdminGuard><UangkuhContent /></AdminGuard> }
+export default function UangkuhPage() { return <AuthGuard><UangkuhContent /></AuthGuard> }

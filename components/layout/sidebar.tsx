@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useAuth } from "@/contexts/auth-context"
 import { usePathname, useRouter } from "next/navigation"
+import { navigationFor } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import {
   Menu,
@@ -22,28 +23,32 @@ import {
   Users,
   WalletCards,
   Plane,
+  Globe,
+  Package,
+  Store,
+  type LucideIcon,
 } from "lucide-react"
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: Home },
-  { 
-    name: "Jastip", 
-    icon: DollarSign,
-    children: [
-      { name: "Expenses", href: "/pengeluaran", icon: TrendingUp },
-      { name: "Income", href: "/pendapatan", icon: BarChart3 },
-      { name: "Periods", href: "/periods", icon: Calendar },
-      { name: "Analytics", href: "/analytics", icon: PieChart },
-    ]
-  },
-  { name: "Jastipers", href: "/jastipers/manage", icon: Users },
-  { name: "Departures", href: "/departures", icon: Plane },
-  { name: "Uangkuh", href: "/uangkuh", icon: WalletCards },
-  { name: "Settings", href: "/settings", icon: Settings }
-]
+const ICONS: Record<string, LucideIcon> = {
+  Dashboard: Home,
+  Jastip: DollarSign,
+  Periods: Calendar,
+  Expenses: TrendingUp,
+  Income: BarChart3,
+  Analytics: PieChart,
+  Uangkuh: WalletCards,
+  "My site": Globe,
+  Departures: Plane,
+  Jastipers: Store,
+  "China jastip": Package,
+  Users,
+  Settings,
+}
 
 export function Sidebar() {
-  const { logout } = useAuth()
+  const { logout, user, chinaAccess } = useAuth()
+  const role = user?.role ?? "user"
+  const navigation = useMemo(() => navigationFor(role, chinaAccess), [role, chinaAccess])
   const pathname = usePathname()
   const router = useRouter()
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -74,12 +79,12 @@ export function Sidebar() {
         }
       }
     })
-  }, [pathname, expandedMenus])
+  }, [pathname, expandedMenus, navigation])
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col">
-      {/* Logo */}
-      <div className="flex h-16 shrink-0 items-center px-4">
+      {/* Logo; menu mobile sudah menampilkannya di kepala panel */}
+      <div className="hidden md:flex h-16 shrink-0 items-center px-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <span className="text-primary-foreground font-bold text-sm">J</span>
@@ -103,9 +108,10 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <ScrollArea className="flex-1 px-3">
+      <ScrollArea className="flex-1 px-3 pt-3 md:pt-0">
         <nav className="space-y-1">
           {navigation.map((item) => {
+            const Icon = ICONS[item.name]
             if (item.children) {
               // Dropdown menu item
               const isExpanded = isMenuExpanded(item.name)
@@ -121,7 +127,7 @@ export function Sidebar() {
                     )}
                     onClick={() => toggleMenu(item.name)}
                   >
-                    <item.icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" />
                     {!isCollapsed && (
                       <>
                         <span className="flex-1 text-left">{item.name}</span>
@@ -140,6 +146,7 @@ export function Sidebar() {
                     <div className="ml-4 mt-1 space-y-1">
                       {item.children.map((child) => {
                         const isActive = pathname === child.href
+                        const ChildIcon = ICONS[child.name]
                         return (
                           <Button
                             key={child.name}
@@ -151,7 +158,7 @@ export function Sidebar() {
                             )}
                             onClick={() => router.push(child.href)}
                           >
-                            <child.icon className="h-3 w-3" />
+                            <ChildIcon className="h-3 w-3" />
                             <span>{child.name}</span>
                           </Button>
                         )
@@ -171,9 +178,9 @@ export function Sidebar() {
                     "w-full justify-start gap-3",
                     isActive && "bg-secondary text-secondary-foreground"
                   )}
-                  onClick={() => router.push(item.href)}
+                  onClick={() => item.href && router.push(item.href)}
                 >
-                  <item.icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" />
                   {!isCollapsed && <span>{item.name}</span>}
                 </Button>
               )

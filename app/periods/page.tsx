@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useAuth } from "@/contexts/auth-context"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { PeriodsService } from "@/lib/periods-service"
@@ -392,8 +392,8 @@ function PeriodsContent() {
 
 export default function PeriodsPage() {
   return (
-    <AdminGuard>
+    <AuthGuard>
       <PeriodsContent />
-    </AdminGuard>
+    </AuthGuard>
   )
 }

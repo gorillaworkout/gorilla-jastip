@@ -19,7 +19,7 @@ import {
 } from "recharts"
 import { TrendingUp, DollarSign, Package, Percent } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
-import { AdminGuard } from "@/components/auth/admin-guard"
+import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { PeriodsService } from "@/lib/periods-service"
@@ -333,24 +333,28 @@ function AnalyticsContent() {
               </CardHeader>
               <CardContent>
                 <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={analytics.categoryData}
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={80}
-                        fill="#8884d8"
-                        dataKey="value"
-                        label={({ name, value }) => `${name} ${value?.toFixed(1)}%`}
-                      >
-                        {analytics.categoryData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value: number) => [`${(value as number).toFixed(1)}%`, "Percentage"]} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  {analytics.categoryData.length === 0 ? (
+                    <p className="grid h-full place-items-center text-sm text-muted-foreground">No customers yet.</p>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={analytics.categoryData}
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={80}
+                          fill="#8884d8"
+                          dataKey="value"
+                          label={({ name, value }) => `${name} ${value?.toFixed(1)}%`}
+                        >
+                          {analytics.categoryData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value: number) => [`${(value as number).toFixed(1)}%`, "Percentage"]} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -364,6 +368,7 @@ function AnalyticsContent() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
+                {analytics.topProducts.length === 0 && <p className="text-sm text-muted-foreground">No products yet.</p>}
                 {analytics.topProducts.map((product, index) => (
                   <div key={product.name + index} className="flex items-center justify-between p-3 rounded-lg border">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -396,8 +401,8 @@ function AnalyticsContent() {
 
 export default function AnalyticsPage() {
   return (
-    <AdminGuard>
+    <AuthGuard>
       <AnalyticsContent />
-    </AdminGuard>
+    </AuthGuard>
   )
 }
