@@ -4,6 +4,7 @@ import { plural } from "@/lib/plural"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, ArrowRight, Calendar, DollarSign, Package, Percent, Plus, TrendingDown, Users } from "lucide-react"
+import { MoveDataCard } from "@/components/dashboard/move-data-card"
 import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
@@ -35,12 +36,12 @@ function DashboardContent() {
   const [expensesByPeriod, setExpensesByPeriod] = useState<Record<string, Expense[]>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
     const load = async () => {
       try {
-        setLoading(true)
         setError("")
         const periodRows = await PeriodsService.getPeriods()
         const [periodsWithItems, jastiperRows, incomeEntries, expenseEntries] = await Promise.all([
@@ -63,7 +64,7 @@ function DashboardContent() {
     }
     void load()
     return () => { active = false }
-  }, [isOwner])
+  }, [isOwner, reloadKey])
 
   const stats = useMemo(() => {
     const activePeriods = periods.filter((period) => period.isActive)
@@ -120,6 +121,7 @@ function DashboardContent() {
             </Card>
           )}
 
+          {isOwner && <MoveDataCard onDone={() => setReloadKey((key) => key + 1)} />}
           {!isConfigured && <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Firebase is not configured.</AlertDescription></Alert>}
           {error && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
 
