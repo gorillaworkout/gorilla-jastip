@@ -84,11 +84,11 @@ export function AddExpenseModal({ isOpen, onClose, onSubmit, periodId, periodSta
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="expensePrice">Expense (YEN)</Label>
-              <Input id="expensePrice" type="number" inputMode="decimal" placeholder="cth: 1500" value={form.expensePrice} onChange={(e) => setForm({ ...form, expensePrice: e.target.value })} required />
+              <Input id="expensePrice" type="number" inputMode="decimal" placeholder="Example: 1500" value={form.expensePrice} onChange={(e) => setForm({ ...form, expensePrice: e.target.value })} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="exchangeRate">Exchange rate (YEN → IDR)</Label>
-              <Input id="exchangeRate" type="number" inputMode="decimal" placeholder="cth: 110" value={form.exchangeRate} onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })} required />
+              <Input id="exchangeRate" type="number" inputMode="decimal" placeholder="Example: 110" value={form.exchangeRate} onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })} required />
             </div>
           </div>
 

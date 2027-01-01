@@ -48,3 +48,9 @@ test("owner features stay hidden from other users", async () => {
   assert.match(dashboard, /isOwner \? JastiperService\.getAllJastipers\(\)/)
   assert.match(dashboard, /Start with your first trip\./)
 })
+
+test("the expense filter by person only shows when several people recorded expenses", async () => {
+  const source = await read("app/pengeluaran/page.tsx")
+  assert.match(source, /recorders\.length > 1 && \(/)
+  assert.doesNotMatch(source, /Admin:|All admins|>Admin</)
+})

@@ -59,7 +59,7 @@ function PengeluaranContent() {
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>("all")
   const [selectedDateFilter, setSelectedDateFilter] = useState<string>("all")
   
-  const adminOptions = Array.from(
+  const recorders = Array.from(
     new Map(
       Object.values(expensesByPeriod)
         .flat()
@@ -386,23 +386,25 @@ function PengeluaranContent() {
                     </Select>
                   </div>
 
-                  <div className="flex-1 space-y-2">
-                    <label className="text-sm font-medium">Admin</label>
-                    <Select value={ownerFilter} onValueChange={(v) => setOwnerFilter(v)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Filter admin" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All admins</SelectItem>
-                        {user?.id && <SelectItem value={user.id}>Admin: {user.name || user.id}</SelectItem>}
-                        {adminOptions
-                          .filter(([uid]) => uid !== user?.id)
-                          .map(([uid, name]) => (
-                            <SelectItem key={uid} value={uid}>Admin: {name || uid}</SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {recorders.length > 1 && (
+                    <div className="flex-1 space-y-2">
+                      <label className="text-sm font-medium">Added by</label>
+                      <Select value={ownerFilter} onValueChange={(v) => setOwnerFilter(v)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose a person" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Everyone</SelectItem>
+                          {user?.id && <SelectItem value={user.id}>{user.name || user.id}</SelectItem>}
+                          {recorders
+                            .filter(([uid]) => uid !== user?.id)
+                            .map(([uid, name]) => (
+                              <SelectItem key={uid} value={uid}>{name || uid}</SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
