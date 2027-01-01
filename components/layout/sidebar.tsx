@@ -6,20 +6,18 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useAuth } from "@/contexts/auth-context"
 import { usePathname, useRouter } from "next/navigation"
-import { navigationFor } from "@/lib/navigation"
+import { isActivePath, navigationFor } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 import {
   Menu,
   Home,
-  BarChart3,
-  TrendingUp,
-  Calendar,
   Settings,
   LogOut,
   ChevronLeft,
   ChevronDown,
-  DollarSign,
   PieChart,
+  ShoppingBag,
+  HandCoins,
   Users,
   WalletCards,
   Plane,
@@ -31,10 +29,8 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   Dashboard: Home,
-  Jastip: DollarSign,
-  Periods: Calendar,
-  Expenses: TrendingUp,
-  Income: BarChart3,
+  Trips: ShoppingBag,
+  Unpaid: HandCoins,
   Analytics: PieChart,
   Uangkuh: WalletCards,
   "My site": Globe,
@@ -169,7 +165,7 @@ export function Sidebar() {
               )
             } else {
               // Regular menu item
-              const isActive = pathname === item.href
+              const isActive = Boolean(item.href && isActivePath(pathname, item.href))
               return (
                 <Button
                   key={item.name}

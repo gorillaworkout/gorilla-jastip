@@ -48,19 +48,9 @@ test("users are listed newest activity first, and old profiles without counts st
 test("the users page is for the owner and shows no customer data", async () => {
   const page = await read("app/users/page.tsx")
   assert.match(page, /<AdminGuard>/)
-  assert.doesNotMatch(page, /periods-service|expenses-service|incomes-service|workspaceCollection/)
+  assert.doesNotMatch(page, /jastip-data|use-jastip|workspaceCollection/)
 })
 
 test("recording usage never blocks login", async () => {
   assert.match(await read("lib/usage.ts"), /void recordUsage\([^)]*\)\.catch\(/)
-})
-
-test("counts follow every added or deleted period and product", async () => {
-  const source = await read("lib/periods-service.ts")
-  for (const name of ["createPeriod", "deletePeriod", "addItem", "deleteItem", "addCustomerWithItems"]) {
-    const start = source.indexOf(`static async ${name}(`)
-    assert.ok(start > 0, name)
-    assert.match(source.slice(start, source.indexOf("\n  static ", start + 1)), /trackUsage\(/, name)
-  }
-  assert.match(await read("app/dashboard/page.tsx"), /onDone=[\s\S]{0,160}trackUsage\(/)
 })

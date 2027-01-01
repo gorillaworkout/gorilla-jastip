@@ -1,14 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useMemo } from "react"
+import { useJastip } from "@/components/trips/use-jastip"
 import { Button } from "@/components/ui/button"
-import { ExpensesService } from "@/lib/expenses-service"
-import { computePeriodSummary } from "@/lib/period-summary"
-import { PeriodsService } from "@/lib/periods-service"
+import { tripSummary } from "@/lib/trip-money"
 import { formatDate, money } from "./shared"
 import type { JastipRecord } from "./use-plans"
 
-const MAX_PERIODS = 5
+const MAX_TRIPS = 5
 
 export interface PeriodProfit {
   id: string
@@ -16,24 +15,6 @@ export interface PeriodProfit {
   endDate: string
   netProfit: number
   unpaid: number
-}
-
-const isoDate = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-
-async function loadProfits(handled: Set<string>, today: string): Promise<PeriodProfit[]> {
-  const ended = (await PeriodsService.getPeriods())
-    .filter((p) => isoDate(p.endDate) < today && !handled.has(p.id))
-    .sort((a, b) => b.endDate.getTime() - a.endDate.getTime())
-    .slice(0, MAX_PERIODS)
-  const profits = await Promise.all(ended.map(async (p) => {
-    const [items, expenses] = await Promise.all([
-      PeriodsService.getPeriodItems(p.id),
-      ExpensesService.getTotalExpensesByPeriod(p.id),
-    ])
-    const summary = computePeriodSummary(items, expenses)
-    return { id: p.id, name: p.name, endDate: isoDate(p.endDate), netProfit: Math.round(summary.netProfit), unpaid: summary.totalUnpaid }
-  }))
-  return profits.filter((p) => p.netProfit !== 0)
 }
 
 interface JastipProfitProps {
@@ -44,28 +25,29 @@ interface JastipProfitProps {
 }
 
 export function JastipProfit({ records, today, onRecord, onSkip }: JastipProfitProps) {
-  const [profits, setProfits] = useState<PeriodProfit[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const handledKey = records.map((r) => r.id).sort().join("|")
+  const { trips, products, payments, expenses, loading, failed } = useJastip()
 
-  useEffect(() => {
-    let active = true
-    loadProfits(new Set(handledKey.split("|")), today)
-      .then((result) => { if (active) { setProfits(result); setFailed(false) } })
-      .catch((error) => { console.error("Uangkuh period profit failed:", error); if (active) setFailed(true) })
-    return () => { active = false }
-  }, [handledKey, today])
+  const profits = useMemo(() => {
+    const handled = new Set(records.map((r) => r.id))
+    return trips
+      .filter((trip) => trip.endDate < today && !handled.has(trip.id))
+      .sort((a, b) => b.endDate.localeCompare(a.endDate))
+      .map((trip): PeriodProfit => {
+        const own = <T extends { tripId: string }>(list: T[]) => list.filter((item) => item.tripId === trip.id)
+        const summary = tripSummary({ products: own(products), payments: own(payments), expenses: own(expenses) })
+        return { id: trip.id, name: trip.name, endDate: trip.endDate, netProfit: Math.round(summary.netProfit), unpaid: Math.round(summary.unpaid) }
+      })
+      .filter((trip) => trip.netProfit !== 0)
+      .slice(0, MAX_TRIPS)
+  }, [trips, products, payments, expenses, records, today])
 
-  const handled = new Set(records.map((r) => r.id))
-  const visible = profits?.filter((p) => !handled.has(p.id))
-
-  if (failed) return <p className="py-3 text-muted-foreground">Couldn’t load the periods. Check your connection, then reopen this page.</p>
-  if (!visible) return <p className="py-3 text-muted-foreground">Calculating period profit…</p>
-  if (!visible.length) return <p className="py-3 text-muted-foreground">Nothing yet. Profit shows up here once a period’s end date has passed.</p>
+  if (failed) return <p className="py-3 text-muted-foreground">Couldn’t load your trips. Check your connection, then reopen this page.</p>
+  if (loading) return <p className="py-3 text-muted-foreground">Calculating trip profit…</p>
+  if (!profits.length) return <p className="py-3 text-muted-foreground">Nothing yet. Profit shows up here the day after a trip ends.</p>
 
   return (
     <ul className="divide-y">
-      {visible.map((p) => (
+      {profits.map((p) => (
         <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
           <span className="min-w-[10rem] flex-1">
             <span className="block break-words font-medium">{p.name}</span>

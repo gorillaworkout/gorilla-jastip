@@ -25,11 +25,12 @@ interface ProductDialogProps {
   lastRate: number
   photo?: string
   onSave: (input: ProductInput, change: PhotoChange | null, addAnother: boolean) => void
+  onUnpay: () => void
   onDelete?: () => void
   onClose: () => void
 }
 
-export function ProductDialog({ trip, editing, customer = "", customerNames, shops, lastRate, photo = "", onSave, onDelete, onClose }: ProductDialogProps) {
+export function ProductDialog({ trip, editing, customer = "", customerNames, shops, lastRate, photo = "", onSave, onUnpay, onDelete, onClose }: ProductDialogProps) {
   const currency = trip.currency
   const [customerName, setCustomerName] = useState(editing?.customerName ?? customer)
   const [itemName, setItemName] = useState(editing?.itemName ?? "")
@@ -135,6 +136,9 @@ export function ProductDialog({ trip, editing, customer = "", customerNames, sho
         <Label htmlFor="product-notes">Note</Label>
         <Textarea id="product-notes" className="mt-1" rows={2} maxLength={1500} placeholder="Size, color or link" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
+      {editing?.isPaymentReceived && (
+        <p className="text-sm text-muted-foreground">Marked as paid. <button type="button" className="min-h-11 rounded font-medium text-foreground underline underline-offset-4" onClick={onUnpay}>Mark as not paid</button></p>
+      )}
       {!editing && <Button type="button" variant="outline" className="h-11 w-full" onClick={() => save(true)}>Add, then enter another</Button>}
     </FormDialog>
   )

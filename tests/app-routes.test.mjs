@@ -15,7 +15,7 @@ const now = Math.floor(Date.now() / 1000)
 
 test("paths are split between members and the owner", async () => {
   const { pathAccess } = await load("lib/app-routes.ts")
-  const expected = { "/periods": "member", "/periods/x": "member", "/uangkuh": "member", "/dashboard": "member", "/settings": "member", "/departures": "owner", "/jastipers/manage": "owner", "/users": "owner", "/jastipers": "public", "/": "public", "/cina/dashboard": "public" }
+  const expected = { "/trips": "member", "/trips/x": "member", "/trips/unpaid": "member", "/order/x": "public", "/jastip-app": "public", "/uangkuh": "member", "/dashboard": "member", "/settings": "member", "/departures": "owner", "/jastipers/manage": "owner", "/users": "owner", "/jastipers": "public", "/": "public", "/cina/dashboard": "public" }
   for (const [path, access] of Object.entries(expected)) assert.equal(pathAccess(path), access, path)
 })
 
@@ -68,7 +68,7 @@ test("login never sends people to another website", async () => {
   for (const next of ["/\\evil.com", "//evil.com", "https://evil.com", "/\t/evil.com", "/\n/evil.com", "/login?next=/x", null]) {
     assert.equal(getSafeNextPath(next), "/dashboard", String(next))
   }
-  assert.equal(getSafeNextPath("/periods?tab=1"), "/periods?tab=1")
+  assert.equal(getSafeNextPath("/trips?tab=1"), "/trips?tab=1")
 })
 
 test("a refused session also clears the previous account's cookie", async () => {

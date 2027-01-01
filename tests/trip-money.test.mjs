@@ -76,7 +76,7 @@ test("the trip summary adds up", () => {
     payments: [payment("Ana", 100)],
     expenses: [{ totalInIDR: 30 }],
   })
-  assert.deepEqual(s, { products: 2, toBuy: 1, sales: 500, cost: 350, grossProfit: 150, margin: 30, expenses: 30, netProfit: 120, received: 300, unpaid: 200 })
+  assert.deepEqual(s, { products: 2, toBuy: 1, unpriced: 0, sales: 500, cost: 350, grossProfit: 150, margin: 30, expenses: 30, netProfit: 120, received: 300, unpaid: 200 })
 })
 
 test("an empty trip has zero margin, not NaN", () => {

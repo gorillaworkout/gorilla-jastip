@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
@@ -18,46 +18,20 @@ import {
   Line,
 } from "recharts"
 import { TrendingUp, DollarSign, Package, Percent } from "lucide-react"
-import { useAuth } from "@/contexts/auth-context"
 import { AuthGuard } from "@/components/auth/auth-guard"
 import { Sidebar } from "@/components/layout/sidebar"
 import { MobileHeader } from "@/components/layout/mobile-header"
-import { PeriodsService } from "@/lib/periods-service"
+import { useJastip } from "@/components/trips/use-jastip"
+import { analyze } from "@/lib/analytics"
 import { axisAmount } from "@/lib/axis-amount"
-import type { Period, PeriodItem } from "@/lib/types"
-
-interface AnalyticsData {
-  totalRevenue: number
-  totalProfit: number
-  totalProducts: number
-  averageMargin: number
-  revenueGrowth: number
-  profitGrowth: number
-  monthlyData: Array<{
-    month: string
-    revenue: number
-    profit: number
-    products: number
-  }>
-  categoryData: Array<{
-    name: string
-    value: number
-    profit: number
-  }>
-  topProducts: Array<{
-    name: string
-    profit: number
-    margin: number
-    category: string
-  }>
-}
 
 function AnalyticsContent() {
-  const { user } = useAuth()
-  const [selectedPeriod, setSelectedPeriod] = useState("all")
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
+  const { trips, products, loading, failed } = useJastip()
+  const [selection, setSelection] = useState("all")
+  const analytics = useMemo(
+    () => analyze(selection === "all" || selection === "last30" ? products : products.filter((p) => p.tripId === selection), selection === "last30" ? "last30" : "all", new Date()),
+    [products, selection],
+  )
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -69,132 +43,7 @@ function AnalyticsContent() {
 
   const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"]
 
-  useEffect(() => {
-    if (!user) return
-
-    const load = async () => {
-      try {
-        setLoading(true)
-        setError("")
-        const periods: Period[] = await PeriodsService.getPeriods()
-        let targetPeriodIds: string[] = []
-        if (selectedPeriod === "current") {
-          const active = periods.find((p) => p.isActive)
-          if (active) targetPeriodIds = [active.id]
-        } else {
-          targetPeriodIds = periods.map((p) => p.id)
-        }
-        const itemsArrays = await Promise.all(
-          targetPeriodIds.map((id) => PeriodsService.getPeriodItems(id))
-        )
-        let items: PeriodItem[] = itemsArrays.flat()
-        const comparisonItems = items
-        if (selectedPeriod === "last30") {
-          const cutoff = new Date()
-          cutoff.setDate(cutoff.getDate() - 30)
-          items = items.filter((it) => it.createdAt >= cutoff)
-        }
-        const totalRevenue = items.reduce((sum, it) => sum + it.sellingPrice, 0)
-        const totalProfit = items.reduce((sum, it) => sum + it.profit, 0)
-        const totalProducts = items.length
-        const averageMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0
-        const now = new Date()
-        const last30Start = new Date(now)
-        last30Start.setDate(now.getDate() - 30)
-        const prev30Start = new Date(now)
-        prev30Start.setDate(now.getDate() - 60)
-        const last30Items = comparisonItems.filter((it) => it.createdAt >= last30Start)
-        const prev30Items = comparisonItems.filter((it) => it.createdAt < last30Start && it.createdAt >= prev30Start)
-        const last30Revenue = last30Items.reduce((s, it) => s + it.sellingPrice, 0)
-        const prev30Revenue = prev30Items.reduce((s, it) => s + it.sellingPrice, 0)
-        const last30Profit = last30Items.reduce((s, it) => s + it.profit, 0)
-        const prev30Profit = prev30Items.reduce((s, it) => s + it.profit, 0)
-        const revenueGrowth = prev30Revenue > 0 ? ((last30Revenue - prev30Revenue) / prev30Revenue) * 100 : 0
-        const profitGrowth = prev30Profit > 0 ? ((last30Profit - prev30Profit) / prev30Profit) * 100 : 0
-        const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-        const monthLabel = (d: Date) => d.toLocaleString("en-GB", { month: "short" })
-        const byMonth = new Map<string, { date: Date; revenue: number; profit: number; products: number }>()
-        const sixMonthsAgo = new Date(now)
-        sixMonthsAgo.setMonth(now.getMonth() - 5)
-        for (let i = 0; i < 6; i++) {
-          const d = new Date(sixMonthsAgo)
-          d.setMonth(sixMonthsAgo.getMonth() + i)
-          byMonth.set(monthKey(d), { date: d, revenue: 0, profit: 0, products: 0 })
-        }
-        for (const it of items) {
-          const key = monthKey(it.createdAt)
-          const entry = byMonth.get(key)
-          if (entry) {
-            entry.revenue += it.sellingPrice
-            entry.profit += it.profit
-            entry.products += 1
-          }
-        }
-        const monthlyData = Array.from(byMonth.values())
-          .sort((a, b) => a.date.getTime() - b.date.getTime())
-          .map((m) => ({ month: monthLabel(m.date), revenue: m.revenue, profit: m.profit, products: m.products }))
-        const byCustomer = new Map<string, { revenue: number; profit: number }>()
-        for (const it of items) {
-          const cur = byCustomer.get(it.customerName) || { revenue: 0, profit: 0 }
-          cur.revenue += it.sellingPrice
-          cur.profit += it.profit
-          byCustomer.set(it.customerName, cur)
-        }
-        const totalRevenueForShare = Array.from(byCustomer.values()).reduce((s, v) => s + v.revenue, 0)
-        let categoryData = Array.from(byCustomer.entries()).map(([name, v]) => ({
-          name,
-          value: totalRevenueForShare > 0 ? (v.revenue / totalRevenueForShare) * 100 : 0,
-          profit: v.profit,
-        }))
-        categoryData.sort((a, b) => b.value - a.value)
-        if (categoryData.length > 5) {
-          const top4 = categoryData.slice(0, 4)
-          const others = categoryData.slice(4)
-          const othersAgg = others.reduce(
-            (acc, cur) => ({ name: "Other", value: acc.value + cur.value, profit: acc.profit + cur.profit }),
-            { name: "Other", value: 0, profit: 0 }
-          )
-          categoryData = [...top4, othersAgg]
-        }
-        const topProducts = [...items]
-          .sort((a, b) => b.profit - a.profit)
-          .slice(0, 5)
-          .map((it) => ({ name: it.itemName || "Item", profit: it.profit, margin: Number(it.margin.toFixed(1)), category: it.customerName }))
-
-        setAnalytics({
-          totalRevenue,
-          totalProfit,
-          totalProducts,
-          averageMargin: Number(averageMargin.toFixed(1)),
-          revenueGrowth: Number(revenueGrowth.toFixed(1)),
-          profitGrowth: Number(profitGrowth.toFixed(1)),
-          monthlyData,
-          categoryData,
-          topProducts,
-        })
-      } catch (err) {
-        console.error("Failed to load analytics:", err)
-        setError(err instanceof Error ? err.message : "Could not load analytics")
-        setAnalytics({
-          totalRevenue: 0,
-          totalProfit: 0,
-          totalProducts: 0,
-          averageMargin: 0,
-          revenueGrowth: 0,
-          profitGrowth: 0,
-          monthlyData: [],
-          categoryData: [],
-          topProducts: [],
-        })
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    load()
-  }, [user, selectedPeriod])
-
-  if (!analytics || loading) {
+  if (loading && !failed) {
     return (
       <div className="flex min-h-[100dvh] bg-background">
         <Sidebar />
@@ -216,7 +65,7 @@ function AnalyticsContent() {
       <main className="flex-1 min-w-0 overflow-auto">
         <MobileHeader title="Analytics" />
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6">
-          {error && <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">Could not load analytics: {error}</div>}
+          {failed && <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">Could not load analytics. Check your connection and reload the page.</div>}
           {/* Mobile-first header */}
           <div className="flex flex-col gap-3 sm:gap-4">
             <div>
@@ -225,14 +74,14 @@ function AnalyticsContent() {
             </div>
 
             <div className="max-w-sm">
-              <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                <SelectTrigger className="w-full mobile-input">
+              <Select value={selection} onValueChange={setSelection}>
+                <SelectTrigger className="w-full mobile-input" aria-label="Trip">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All periods</SelectItem>
-                  <SelectItem value="current">Active period</SelectItem>
+                  <SelectItem value="all">All trips</SelectItem>
                   <SelectItem value="last30">Last 30 days</SelectItem>
+                  {[...trips].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((trip) => <SelectItem key={trip.id} value={trip.id}>{trip.name}</SelectItem>)}
                 </SelectContent>
               </Select>
 
@@ -248,9 +97,7 @@ function AnalyticsContent() {
               </CardHeader>
               <CardContent>
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold break-words">{formatCurrency(analytics.totalRevenue)}</div>
-                <div className="flex items-center text-xs text-green-600 mt-1">
-                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.revenueGrowth >= 0 ? "+" : ""}{analytics.revenueGrowth}% vs previous period
-                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{analytics.revenueGrowth >= 0 ? "+" : ""}{analytics.revenueGrowth}% in the last 30 days</p>
               </CardContent>
             </Card>
 
@@ -263,9 +110,7 @@ function AnalyticsContent() {
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-green-600 break-words">
                   {formatCurrency(analytics.totalProfit)}
                 </div>
-                <div className="flex items-center text-xs text-green-600 mt-1">
-                  <TrendingUp className="h-3 w-3 mr-1" />{analytics.profitGrowth >= 0 ? "+" : ""}{analytics.profitGrowth}% vs previous period
-                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{analytics.profitGrowth >= 0 ? "+" : ""}{analytics.profitGrowth}% in the last 30 days</p>
               </CardContent>
             </Card>
 
@@ -287,7 +132,7 @@ function AnalyticsContent() {
               </CardHeader>
               <CardContent>
                 <div className="text-sm sm:text-base md:text-xl lg:text-2xl font-bold text-green-600">{analytics.averageMargin}%</div>
-                <p className="text-xs text-muted-foreground mt-1">Profit margin</p>
+                <p className="text-xs text-muted-foreground mt-1">Before trip expenses</p>
               </CardContent>
             </Card>
           </div>

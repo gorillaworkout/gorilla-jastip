@@ -37,25 +37,23 @@ test("mobile header and global buttons meet a 44px touch target", () => {
 test("every admin page provides a named compact mobile header", () => {
   const pages = {
     "app/dashboard/page.tsx": "Dashboard",
-    "app/periods/page.tsx": "Periods",
-    "app/pendapatan/page.tsx": "Income",
-    "app/pengeluaran/page.tsx": "Expenses",
     "app/analytics/page.tsx": "Analytics",
     "app/departures/page.tsx": "Departures",
     "app/jastipers/manage/page.tsx": "Jastipers",
+    "app/trips/page.tsx": "Trips",
+    "app/trips/unpaid/page.tsx": "Unpaid",
     "app/uangkuh/page.tsx": "Uangkuh",
     "app/settings/page.tsx": "Settings",
   }
   for (const [path, title] of Object.entries(pages)) {
-    assert.match(read(path), new RegExp(`<MobileHeader title=["']${title}["']`), path)
+    assert.match(read(path), new RegExp(`<(MobileHeader|TripsShell) title=["']${title}["']`), path)
   }
 })
 
-test("dashboard delegates jastiper management to its dedicated page", () => {
+test("dashboard leaves jastiper management to its own page", () => {
   const source = read("app/dashboard/page.tsx")
   assert.doesNotMatch(source, /Add Jastiper/)
   assert.doesNotMatch(source, /handleDeleteJastiper/)
-  assert.match(source, /\/jastipers\/manage/)
 })
 
 test("unused React 18-only drawer dependency is removed", () => {

@@ -18,7 +18,10 @@ const nextConfig = {
     unoptimized: true,
   },
   async redirects() {
-    return [{ source: "/monthly-expenses", destination: "/uangkuh", permanent: false }]
+    return [
+      { source: "/monthly-expenses", destination: "/uangkuh", permanent: false },
+      ...["/periods", "/pengeluaran", "/pendapatan"].map((source) => ({ source, destination: "/trips", permanent: false })),
+    ]
   },
   // Next.js 15: suppressHydrationWarning tidak lagi valid di experimental
   // Jika ingin mengabaikan mismatch tertentu, gunakan suppressHydrationWarning per-elemen React

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, MoreHorizontal, Plus } from "lucide-react"
@@ -22,7 +22,7 @@ import { formatDate } from "@/components/uangkuh/shared"
 import { uangkuhTheme } from "@/components/uangkuh/theme"
 import theme from "@/components/uangkuh/uangkuh.module.css"
 import {
-  acceptRequest, addPayment, deleteExpense, deletePayment, deletePhoto, deleteProduct, deleteTrip, removeRequest, saveBillSettings, saveCustomer, saveExpense,
+  acceptRequest, addPayment, deleteExpense, deletePayment, deletePhoto, deleteProduct, deleteTrip, markUnpaid, removeRequest, saveBillSettings, saveCustomer, saveExpense,
   saveOrderForm, savePhoto, saveProduct, saveTrip, setBought, setCurrentTrip, type ProductInput,
 } from "@/lib/jastip-data"
 import { plural } from "@/lib/plural"
@@ -50,6 +50,11 @@ function TripContent() {
   const { form, requests } = useOrderForm(trip?.orderFormId ?? "")
   const [view, setView] = useState<View>("Orders")
   const [panel, setPanel] = useState<Panel | null>(null)
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("view")
+    if (wanted === "shopping") setView("Shopping")
+    if (wanted === "link") setView("Order link")
+  }, [])
   const [deleting, setDeleting] = useState(false)
 
   const products = useMemo(() => jastip.products.filter((item) => item.tripId === id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()), [jastip.products, id])
@@ -174,6 +179,7 @@ function TripContent() {
           lastRate={lastRate}
           photo={panel.product ? photos[panel.product.id] : ""}
           onSave={storeProduct(panel.product)}
+          onUnpay={() => { if (panel.product) { save(markUnpaid(panel.product.id), "Marked as not paid"); close() } }}
           onDelete={panel.product ? () => { if (panel.product && confirm(`Delete "${panel.product.itemName}"?`)) { save(deleteProduct(panel.product.id), "Product deleted"); close() } } : undefined}
           onClose={close}
         />

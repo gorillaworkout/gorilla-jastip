@@ -8,17 +8,18 @@ export interface MonthTotals {
 }
 
 interface MonthHistoryProps {
+  title?: string
   months: MonthTotals[]
   selected: string
   onSelect: (month: string) => void
 }
 
-export function MonthHistory({ months, selected, onSelect }: MonthHistoryProps) {
+export function MonthHistory({ title = "Last six months", months, selected, onSelect }: MonthHistoryProps) {
   const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]))
 
   return (
     <section aria-labelledby="riwayat-bulan">
-      <h2 id="riwayat-bulan" className="text-lg font-semibold">Last six months</h2>
+      <h2 id="riwayat-bulan" className="text-lg font-semibold">{title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         <span className="font-medium text-[color:var(--out)]">Pink is money out</span>,{" "}
         <span className="font-medium text-[color:var(--in)]">blue is money in</span>. Transfers are not counted.

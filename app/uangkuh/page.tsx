@@ -21,11 +21,14 @@ import { MonthHistory, type MonthTotals } from "@/components/uangkuh/month-histo
 import { BudgetDialog, DebtDialog, GoalDialog, PaymentDialog, RecurringDialog, WalletDialog } from "@/components/uangkuh/plan-dialogs"
 import { budgetStatus, dueRecurring, goalForecast, walletNet, type BudgetLevel, type Debt, type DebtInput, type DueItem, type Goal, type GoalInput, type Recurring, type RecurringInput } from "@/components/uangkuh/plans"
 import { PlansView, type WalletBalance } from "@/components/uangkuh/plans-view"
+import { QuickEntryForm } from "@/components/uangkuh/quick-entry-form"
 import { RollingMoney } from "@/components/uangkuh/rolling-money"
 import { WALLETS, categoryLabel, digits, findCategory, findWallet, formatMonth, localToday, money, plural, shiftMonth, walletName, type Category, type Kind, type Transaction, type TransactionInput, type TransactionLinks } from "@/components/uangkuh/shared"
 import { uangkuhTheme } from "@/components/uangkuh/theme"
 import { TransactionDialog } from "@/components/uangkuh/transaction-dialog"
 import styles from "@/components/uangkuh/uangkuh.module.css"
+import { YearView } from "@/components/uangkuh/year-view"
+import { useBodyTheme } from "@/components/uangkuh/use-body-theme"
 import { usePlans } from "@/components/uangkuh/use-plans"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
@@ -42,7 +45,7 @@ type Panel =
   | { type: "debt"; item: Debt | null }
   | { type: "payDebt"; item: Debt }
 
-const VIEWS = [{ value: "flow", label: "Flow" }, { value: "plans", label: "Plans" }] as const
+const VIEWS = [{ value: "flow", label: "Flow" }, { value: "plans", label: "Plans" }, { value: "year", label: "Year" }] as const
 
 const TRANSACTION_LIMIT = 500
 
@@ -56,10 +59,10 @@ const DEFAULT_CATEGORIES = [
 // Aturan merchant spesifik menang atas kata kunci umum; hasil selalu nama dari
 // daftar kategori user, fallback "Lainnya". Tebakan salah dibetulkan user di draf.
 const GUESS_RULES: [string, string[]][] = [
-  ["Tagihan", ["pln", "listrik", "pdam", "internet", "wifi", "pulsa", "paket data", "netflix", "spotify", "langganan"]],
-  ["Kesehatan & Proteksi", ["apotek", "klinik", "rumah sakit", "dokter", "obat", "vitamin", "asuransi", "bpjs", "puskesmas"]],
-  ["Kendaraan", ["pertamina", "shell", "bensin", "parkir", "tol", "ojek", "grab", "gojek", "taksi", "bengkel", "kereta", "busway", "transjakarta"]],
-  ["Makan", ["warung", "rm ", "rumah makan", "resto", "restoran", "cafe", "kopi", "jajan", "kuliner", "food", "bakso", "soto", "ayam", "geprek", "seblak", "martabak", "makanan", "sarapan"]],
+  ["Tagihan", ["pln", "listrik", "pdam", "internet", "wifi", "pulsa", "paket data", "netflix", "spotify", "langganan", "electricity", "subscription"]],
+  ["Kesehatan & Proteksi", ["apotek", "pharmacy", "doctor", "medicine", "klinik", "rumah sakit", "dokter", "obat", "vitamin", "asuransi", "bpjs", "puskesmas"]],
+  ["Kendaraan", ["pertamina", "shell", "bensin", "fuel", "parking", "train", "taxi", "parkir", "tol", "ojek", "grab", "gojek", "taksi", "bengkel", "kereta", "busway", "transjakarta"]],
+  ["Makan", ["warung", "rm ", "rumah makan", "resto", "restoran", "cafe", "kopi", "coffee", "breakfast", "lunch", "dinner", "snack", "jajan", "kuliner", "food", "bakso", "soto", "ayam", "geprek", "seblak", "martabak", "makanan", "sarapan"]],
   ["Belanja", ["indomaret", "alfamart", "alfamidi", "market", "supermarket", "minimarket", "mall", "toko", "shop", "store", "shopee", "tokopedia", "belanja"]],
   ["Tabungan", ["tabungan", "deposito", "reksa", "investasi", "nabung"]],
   ["Pendapatan", ["gaji", "honor", "bonus", "thr", "dividen", "pendapatan", "upah"]],
@@ -252,14 +255,7 @@ function UangkuhContent() {
     if (confirm("Delete this draft?")) setDrafts((items) => items.filter((_, i) => i !== index))
   }
 
-  // Notifikasi dan menu samping di HP dirender di luar halaman ini, jadi temanya dipasang di body
-  useEffect(() => {
-    const classes = uangkuhTheme.split(" ")
-    document.body.classList.add(...classes)
-    return () => {
-      document.body.classList.remove(...classes)
-    }
-  }, [])
+  useBodyTheme()
 
   useEffect(() => {
     if (!firebaseUser || !db) return
@@ -713,8 +709,8 @@ function UangkuhContent() {
         </div>
 
         <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-8 sm:pt-6">
-          <div role="group" aria-label="View" className="relative grid grid-cols-2 rounded-md bg-[var(--raised)] p-1 sm:w-72">
-            <span aria-hidden className={styles.pill} style={{ "--count": 2, transform: `translateX(${view === "flow" ? 0 : 100}%)`, backgroundColor: "hsl(var(--primary))" } as React.CSSProperties} />
+          <div role="group" aria-label="View" className="relative grid grid-cols-3 rounded-md bg-[var(--raised)] p-1 sm:w-96">
+            <span aria-hidden className={styles.pill} style={{ "--count": 3, transform: `translateX(${VIEWS.findIndex((v) => v.value === view) * 100}%)`, backgroundColor: "hsl(var(--primary))" } as React.CSSProperties} />
             {VIEWS.map((v) => (
               <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setView(v.value)} className={`relative h-10 rounded font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === v.value ? "text-[color:var(--on-bright)]" : "text-muted-foreground hover:text-foreground"}`}>
                 {v.label}
@@ -740,6 +736,8 @@ function UangkuhContent() {
             onSkipPeriod={skipPeriod}
           />
         )}
+
+        {view === "year" && <YearView uid={firebaseUser?.uid} onSelectMonth={(month) => { setMonthFilter(month); setView("flow") }} />}
 
         {view === "flow" && <>
         <div className="border-b">
@@ -786,6 +784,8 @@ function UangkuhContent() {
                 ? <>Balance in {plural(knownWallets.length, "wallet")}: {money(walletTotal)}.</>
                 : <>{reachedLimit ? `Balance from your latest ${TRANSACTION_LIMIT} transactions` : "Balance from all records"}: {money(balance)}.</>}
             </p>
+
+            <QuickEntryForm guessCategory={(note) => guessCategory(note, categoryOptions.map((c) => c.name), categoryOptions.some((c) => c.name === "Kas Latihan"))} onEntry={(preset) => setForm({ editing: null, preset })} />
 
             {dueItems.length > 0 && <DueList items={dueItems} onRecord={recordDue} onSkip={skipDue} />}
 

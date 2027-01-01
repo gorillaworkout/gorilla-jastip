@@ -160,6 +160,9 @@ export function saveProduct(id: string | null, tripId: string, input: ProductInp
 
 export const setBought = (id: string, isBought: boolean) => updateDoc(workspaceDoc("periodItems", id), { isBought, updatedAt: serverTimestamp() })
 
+// Tanda lunas dari versi lama; pembayaran baru dicatat sebagai payment
+export const markUnpaid = (id: string) => updateDoc(workspaceDoc("periodItems", id), { isPaymentReceived: false, updatedAt: serverTimestamp() })
+
 export function deleteProduct(id: string): Promise<void> {
   const owner = uid()
   const batch = writeBatch(db!)

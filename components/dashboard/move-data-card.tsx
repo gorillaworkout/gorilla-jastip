@@ -42,7 +42,7 @@ export function MoveDataCard({ onDone }: { onDone: () => void }) {
         <CardTitle className="text-lg">{result ? "Your jastip data is copied" : "Move your jastip data"}</CardTitle>
         <CardDescription aria-live="polite">
           {result
-            ? `Copied ${plural(result.periods.copied, "period")}, ${plural(result.periodItems.copied, "product")}, ${plural(result.expenses.copied, "expense")} and ${plural(result.incomes.copied, "income entry", "income entries")}.`
+            ? `Copied ${plural(result.periods.copied, "trip")}, ${plural(result.periodItems.copied, "product")}, ${plural(result.expenses.copied, "expense")} and ${plural(result.incomes.copied, "income entry", "income entries")}.`
             : "Your trips from before are still in the old shared storage. Copy them into your own workspace. The originals are kept as a backup."}
         </CardDescription>
       </CardHeader>

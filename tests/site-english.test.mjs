@@ -9,7 +9,9 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   .split("\n")
   .filter((path) => /\.tsx?$/.test(path) && !path.startsWith("components/ui/") && !path.includes("uangkuh"))
 
-const scan = async (paths) => (await Promise.all(paths.map(untranslated))).flat()
+// Pesan tagihan sengaja punya versi Indonesia untuk pelanggan
+const CUSTOMER_TEXT = "lib/bill-text.ts"
+const scan = async (paths) => (await Promise.all(paths.filter((path) => path !== CUSTOMER_TEXT).map(untranslated))).flat()
 
 test("admin and login screens are written in English", async () => {
   assert.deepEqual(await scan(files.filter((path) => !PUBLIC.test(path))), [])
@@ -52,7 +54,7 @@ test("counts use the singular for one", async () => {
   assert.deepEqual([plural(1, "item"), plural(0, "item"), plural(2, "entry", "entries"), plural(1, "entry", "entries")], ["1 item", "0 items", "2 entries", "1 entry"])
   const hardcoded = []
   for (const path of files) {
-    if (/\} (products|profiles|items|entries|orders|jastipers|verified jastipers|trips completed|transactions|days)\b/.test(await read(path))) hardcoded.push(path)
+    if (/\} (?!products=)(products|profiles|items|entries|orders|jastipers|verified jastipers|trips completed|transactions|days)\b/.test(await read(path))) hardcoded.push(path)
   }
   assert.deepEqual(hardcoded, [])
 })

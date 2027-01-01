@@ -1,9 +1,13 @@
+"use client"
+
 import { MobileHeader } from "@/components/layout/mobile-header"
 import { Sidebar } from "@/components/layout/sidebar"
 import { Button } from "@/components/ui/button"
 import { uangkuhTheme } from "@/components/uangkuh/theme"
+import { useBodyTheme } from "@/components/uangkuh/use-body-theme"
 
 export function TripsShell({ title, children }: { title: string; children: React.ReactNode }) {
+  useBodyTheme()
   return (
     <div className={`${uangkuhTheme} flex h-[100dvh]`}>
       <Sidebar />

@@ -5,9 +5,7 @@ export type Role = "admin" | "user"
 
 export const MEMBER_PATHS = [
   "/dashboard",
-  "/periods",
-  "/pendapatan",
-  "/pengeluaran",
+  "/trips",
   "/analytics",
   "/uangkuh",
   "/settings",

@@ -4,28 +4,6 @@ import { readFile } from "node:fs/promises"
 
 const source = async (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8")
 
-test("period deletion scopes all dependent collections by periodId and deletes parent last", async () => {
-  const service = await source("lib/periods-service.ts")
-  const body = service.slice(service.indexOf("static async deletePeriod"), service.indexOf("// Toggle period active status"))
-  for (const collectionName of ["ITEMS_COLLECTION", '"incomes"', '"expenses"']) {
-    assert.match(body, new RegExp(collectionName.replace(/["\\]/g, "\\$&")))
-  }
-  assert.ok(body.indexOf('where("periodId", "==", id)') < body.lastIndexOf("deleteDoc(docRef)"))
-})
-
-test("analytics compares unfiltered adjacent 30-day windows and exposes load errors", async () => {
-  const page = await source("app/analytics/page.tsx")
-  assert.match(page, /const comparisonItems = items/)
-  assert.match(page, /setError\(/)
-  assert.match(page, /Could not load analytics/)
-})
-
-test("partial expense updates read missing operands before recalculating IDR total", async () => {
-  const service = await source("lib/expenses-service.ts")
-  assert.match(service, /getDoc\(expenseRef\)/)
-  assert.match(service, /price \* rate/)
-})
-
 test("departure create and edit reject return dates before departure", async () => {
   const page = await source("app/departures/page.tsx")
   assert.equal((page.match(/The return date cannot be before the departure date/g) || []).length, 2)
@@ -39,7 +17,10 @@ test("Uangkuh drafts allow category edits and destructive actions require confir
   assert.match(page, /confirm\("Delete this transaction\?"\)/)
 })
 
-test("pendapatan and pengeluaran confirm deletion", async () => {
-  assert.match(await source("app/pendapatan/page.tsx"), /confirm\("Delete this income\?"\)/)
-  assert.match(await source("app/pengeluaran/page.tsx"), /confirm\("Delete this expense\?"\)/)
+test("deleting a trip record always asks first", async () => {
+  const page = await source("app/trips/[id]/page.tsx")
+  for (const call of ["deleteProduct(", "deleteExpense(", "deletePayment(", "removeRequest(", "await deleteTrip("]) {
+    const at = page.indexOf(call, page.indexOf("function TripContent"))
+    assert.ok(at > 0 && page.slice(at - 420, at).includes("confirm("), call)
+  }
 })

@@ -10,15 +10,9 @@ export function navigationFor(role: Role, chinaAccess: boolean): NavItem[] {
   const isOwner = role === "admin"
   return [
     { name: "Dashboard", href: "/dashboard" },
-    {
-      name: "Jastip",
-      children: [
-        { name: "Periods", href: "/periods" },
-        { name: "Expenses", href: "/pengeluaran" },
-        { name: "Income", href: "/pendapatan" },
-        { name: "Analytics", href: "/analytics" },
-      ],
-    },
+    { name: "Trips", href: "/trips" },
+    { name: "Unpaid", href: "/trips/unpaid" },
+    { name: "Analytics", href: "/analytics" },
     { name: "Uangkuh", href: "/uangkuh" },
     ...(isOwner
       ? [{
@@ -34,3 +28,7 @@ export function navigationFor(role: Role, chinaAccess: boolean): NavItem[] {
     { name: "Settings", href: "/settings" },
   ]
 }
+
+// Halaman satu trip tetap menyorot menu Trips, tapi Unpaid punya menunya sendiri
+export const isActivePath = (pathname: string, href: string) =>
+  pathname === href || (href === "/trips" && pathname.startsWith("/trips/") && pathname !== "/trips/unpaid")

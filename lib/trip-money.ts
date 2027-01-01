@@ -174,6 +174,7 @@ export function tripSummary({ products, payments, expenses }: TripRecords) {
   return {
     products: products.length,
     toBuy: products.filter((p) => !p.isBought).length,
+    unpriced: products.filter((p) => p.sellingPrice <= 0).length,
     sales,
     cost,
     grossProfit: sales - cost,

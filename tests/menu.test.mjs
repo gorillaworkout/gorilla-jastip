@@ -20,19 +20,18 @@ const load = async () => {
 test("menus follow the role", async () => {
   const { navigationFor } = await load()
   const names = (role, china) => navigationFor(role, china).map((item) => item.name)
-  assert.deepEqual(names("user", false), ["Dashboard", "Jastip", "Uangkuh", "Settings"])
-  assert.deepEqual(names("user", true), ["Dashboard", "Jastip", "Uangkuh", "China jastip", "Settings"])
-  assert.deepEqual(names("admin", true), ["Dashboard", "Jastip", "Uangkuh", "My site", "China jastip", "Users", "Settings"])
+  assert.deepEqual(names("user", false), ["Dashboard", "Trips", "Unpaid", "Analytics", "Uangkuh", "Settings"])
+  assert.deepEqual(names("user", true), ["Dashboard", "Trips", "Unpaid", "Analytics", "Uangkuh", "China jastip", "Settings"])
+  assert.deepEqual(names("admin", true), ["Dashboard", "Trips", "Unpaid", "Analytics", "Uangkuh", "My site", "China jastip", "Users", "Settings"])
 })
 
-test("periods come first and my site holds the public pages", async () => {
+test("my site holds the public pages", async () => {
   const menu = (await load()).navigationFor("admin", true)
-  assert.deepEqual(menu.find((item) => item.name === "Jastip").children.map((child) => child.name), ["Periods", "Expenses", "Income", "Analytics"])
   assert.deepEqual(menu.find((item) => item.name === "My site").children.map((child) => child.href), ["/departures", "/jastipers/manage"])
 })
 
 test("member pages need a login, not the owner role", async () => {
-  for (const page of ["dashboard", "periods", "pendapatan", "pengeluaran", "analytics", "uangkuh", "settings"]) {
+  for (const page of ["dashboard", "trips", "trips/[id]", "trips/unpaid", "analytics", "uangkuh", "settings"]) {
     const source = await read(`app/${page}/page.tsx`)
     assert.match(source, /<AuthGuard>/, page)
     assert.doesNotMatch(source, /AdminGuard/, page)
@@ -45,12 +44,14 @@ test("owner features stay hidden from other users", async () => {
   assert.match(uangkuh, /isOwner && <DropdownMenuItem[^\n]*Import statement photo or PDF/)
   const dashboard = await read("app/dashboard/page.tsx")
   assert.match(dashboard, /\{chinaAccess && \(/)
-  assert.match(dashboard, /isOwner \? JastiperService\.getAllJastipers\(\)/)
+  assert.match(dashboard, /\{isOwner && <MoveDataCard/)
   assert.match(dashboard, /Start with your first trip\./)
 })
 
-test("the expense filter by person only shows when several people recorded expenses", async () => {
-  const source = await read("app/pengeluaran/page.tsx")
-  assert.match(source, /recorders\.length > 1 && \(/)
-  assert.doesNotMatch(source, /Admin:|All admins|>Admin</)
+test("old jastip addresses open trips", async () => {
+  const redirects = await nextConfig.redirects()
+  for (const old of ["periods", "pengeluaran", "pendapatan"]) {
+    await assert.rejects(access(new URL(`../app/${old}/page.tsx`, import.meta.url)), old)
+    assert.equal(redirects.find((r) => r.source === `/${old}`)?.destination, "/trips", old)
+  }
 })

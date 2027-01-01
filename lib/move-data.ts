@@ -6,9 +6,9 @@ const BATCH_SIZE = 400
 
 // Periode disalin terakhir dalam satu batch: selama belum ada, penyalinan
 // dianggap belum selesai dan boleh diulang.
-const ORDER: WorkspaceCollection[] = ["periodItems", "expenses", "incomes", "periods"]
+const ORDER = ["periodItems", "expenses", "incomes", "periods"] as const
 
-export type MoveResult = Record<WorkspaceCollection, { old: number; copied: number; skipped: number }>
+export type MoveResult = Record<(typeof ORDER)[number], { old: number; copied: number; skipped: number }>
 
 export function missingIds(oldIds: string[], newIds: string[]): string[] {
   const existing = new Set(newIds)
