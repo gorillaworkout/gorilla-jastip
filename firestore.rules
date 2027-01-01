@@ -25,12 +25,24 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['id', 'email', 'name', 'role', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == "user";
       allow update: if request.auth != null && request.auth.uid == userId
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActiveAt', 'tripCount', 'productCount'])
+        && request.resource.data.lastActiveAt == request.time
+        && request.resource.data.tripCount is int && request.resource.data.tripCount >= 0
+        && request.resource.data.productCount is int && request.resource.data.productCount >= 0;
       allow delete: if false;
+    }
+
+    // Data jastip tiap akun. Admin sengaja tidak bisa membaca milik orang lain.
+    match /workspaces/{workspaceId}/{name}/{document} {
+      allow read, write: if request.auth != null && request.auth.uid == workspaceId
+        && name in ['periods', 'periodItems', 'expenses', 'incomes'];
     }
 
     match /periods/{document} {
