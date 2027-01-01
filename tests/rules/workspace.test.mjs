@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs"
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing"
 import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, setLogLevel, updateDoc } from "firebase/firestore"
 
-const NAMES = ["periods", "periodItems", "expenses", "incomes"]
+const OLD_NAMES = ["periods", "periodItems", "expenses", "incomes"]
+const NAMES = [...OLD_NAMES, "payments", "customers", "itemPhotos", "settings"]
 let env
 
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.id` }).firestore()
@@ -23,8 +24,8 @@ before(async () => {
     await setDoc(doc(db, "users/owner"), profile("owner", "admin"))
     for (const name of NAMES) {
       await setDoc(doc(db, `workspaces/ana/${name}/x`), { a: 0 })
-      await setDoc(doc(db, `${name}/old`), { a: 0 })
     }
+    for (const name of OLD_NAMES) await setDoc(doc(db, `${name}/old`), { a: 0 })
   })
 })
 after(() => env.cleanup())
@@ -97,11 +98,18 @@ test("China data needs a verified team email", async () => {
 
 test("old shared data is a read-only backup, also for the owner", async () => {
   await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "monthly-expenses/old"), { a: 0 }))
-  for (const name of [...NAMES, "monthly-expenses"]) {
+  for (const name of [...OLD_NAMES, "monthly-expenses"]) {
     const old = doc(as("owner"), `${name}/old`)
     await assertSucceeds(getDoc(old))
     await assertFails(updateDoc(old, { a: 1 }))
     await assertFails(deleteDoc(old))
     await assertFails(setDoc(doc(as("owner"), `${name}/new`), { a: 1 }))
   }
+})
+
+test("a user can delete their own profile, the site owner cannot", async () => {
+  await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), "users/citra"), profile("citra")))
+  await assertFails(deleteDoc(doc(as("budi"), "users/citra")))
+  await assertSucceeds(deleteDoc(doc(as("citra"), "users/citra")))
+  await assertFails(deleteDoc(doc(as("owner"), "users/owner")))
 })

@@ -22,13 +22,72 @@ service cloud.firestore {
         && request.resource.data.lastActiveAt == request.time
         && request.resource.data.tripCount is int && request.resource.data.tripCount >= 0
         && request.resource.data.productCount is int && request.resource.data.productCount >= 0;
-      allow delete: if false;
+      allow delete: if request.auth != null && request.auth.uid == userId && resource.data.role != "admin";
     }
 
     // Data jastip tiap akun. Admin sengaja tidak bisa membaca milik orang lain.
     match /workspaces/{workspaceId}/{name}/{document} {
       allow read, write: if request.auth != null && request.auth.uid == workspaceId
-        && name in ['periods', 'periodItems', 'expenses', 'incomes'];
+        && name in ['periods', 'periodItems', 'expenses', 'incomes', 'payments', 'customers', 'itemPhotos', 'settings'];
+    }
+
+    // Formulir pesanan publik. Pengunjung tanpa login boleh menambah satu permintaan
+    // per penulisan, dan penghitungnya wajib ikut naik supaya jumlahnya terbatas.
+    match /orderForms/{formId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function validForm() {
+        let form = request.resource.data;
+        return form.keys().hasOnly(['ownerId', 'title', 'note', 'sellerName', 'isOpen', 'requestCount', 'lastRequestId', 'createdAt'])
+          && form.ownerId == request.auth.uid
+          && form.title is string && form.title.size() <= 100
+          && form.note is string && form.note.size() <= 500
+          && form.sellerName is string && form.sellerName.size() <= 100
+          && form.isOpen is bool
+          && form.requestCount is int && form.requestCount >= 0
+          && form.lastRequestId is string;
+      }
+      function countsOneRequest() {
+        let id = request.resource.data.lastRequestId;
+        let requestPath = /databases/$(database)/documents/orderForms/$(formId)/requests/$(id);
+        return resource.data.isOpen
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['requestCount', 'lastRequestId'])
+          && request.resource.data.requestCount == resource.data.requestCount + 1
+          && request.resource.data.requestCount <= 200
+          && id is string && id.matches('^[A-Za-z0-9]{1,40}$')
+          && !exists(requestPath) && existsAfter(requestPath);
+      }
+
+      allow get: if true;
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && validForm() && request.resource.data.requestCount == 0;
+      allow update: if (signedIn() && resource.data.ownerId == request.auth.uid && validForm()) || countsOneRequest();
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      match /requests/{requestId} {
+        function form() {
+          return get(/databases/$(database)/documents/orderForms/$(formId)).data;
+        }
+        function formAfter() {
+          return getAfter(/databases/$(database)/documents/orderForms/$(formId)).data;
+        }
+        function validRequest() {
+          let item = request.resource.data;
+          return item.keys().hasOnly(['customerName', 'phone', 'itemName', 'quantity', 'link', 'note', 'createdAt'])
+            && item.customerName is string && item.customerName.size() > 0 && item.customerName.size() <= 100
+            && item.phone is string && item.phone.size() <= 30
+            && item.itemName is string && item.itemName.size() > 0 && item.itemName.size() <= 200
+            && item.quantity is int && item.quantity >= 1 && item.quantity <= 99
+            && item.link is string && item.link.size() <= 1000 && (item.link == '' || item.link.matches('^https?://.+'))
+            && item.note is string && item.note.size() <= 500
+            && item.createdAt == request.time;
+        }
+        allow read, delete: if signedIn() && form().ownerId == request.auth.uid;
+        allow create: if validRequest() && form().isOpen
+          && formAfter().lastRequestId == requestId
+          && formAfter().requestCount == form().requestCount + 1;
+      }
     }
 
     // Data lama sebelum tiap akun punya workspace; disimpan sebagai cadangan.
