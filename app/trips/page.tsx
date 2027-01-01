@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ChevronRight, Plus } from "lucide-react"
@@ -13,6 +13,7 @@ import { formatDate } from "@/components/uangkuh/shared"
 import theme from "@/components/uangkuh/uangkuh.module.css"
 import { saveTrip, type TripInput } from "@/lib/jastip-data"
 import { plural } from "@/lib/plural"
+import { tripLink } from "@/lib/trip-link"
 import { formatMoney, tripSummary } from "@/lib/trip-money"
 
 function TripsContent() {
@@ -29,10 +30,15 @@ function TripsContent() {
     }), [jastip.trips, jastip.products, jastip.payments, jastip.expenses])
   const unpaid = rows.reduce((total, row) => total + row.summary.unpaid, 0)
 
+  // Simpan halaman trip selagi online, supaya bisa dibuka tanpa sinyal
+  useEffect(() => {
+    if (navigator.onLine) fetch("/trips/view").catch(() => {})
+  }, [])
+
   const create = (input: TripInput) => {
     const { id, saved } = saveTrip(null, input, jastip.trips)
     save(saved, "Trip created")
-    router.push(`/trips/${id}`)
+    router.push(tripLink(id))
   }
 
   return (
@@ -59,7 +65,7 @@ function TripsContent() {
           <ul className="mt-4 divide-y">
             {rows.map(({ trip, summary }) => (
               <li key={trip.id}>
-                <Link href={`/trips/${trip.id}`} className="-mx-2 flex items-center gap-4 rounded px-2 py-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={tripLink(trip.id)} className="-mx-2 flex items-center gap-4 rounded px-2 py-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2">
                       <span className="break-words text-lg font-semibold">{trip.name}</span>

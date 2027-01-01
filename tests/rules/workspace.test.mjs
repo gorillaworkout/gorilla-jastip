@@ -113,3 +113,10 @@ test("a user can delete their own profile, the site owner cannot", async () => {
   await assertSucceeds(deleteDoc(doc(as("citra"), "users/citra")))
   await assertFails(deleteDoc(doc(as("owner"), "users/owner")))
 })
+
+test("deleting your profile twice is allowed, so an interrupted account deletion can finish", async () => {
+  await assertSucceeds(deleteDoc(doc(as("ana"), "users/ana")))
+  await assertSucceeds(deleteDoc(doc(as("ana"), "users/ana")))
+  await assertFails(deleteDoc(doc(as("budi"), "users/ana")))
+  await assertFails(deleteDoc(doc(as("owner"), "users/owner")))
+})

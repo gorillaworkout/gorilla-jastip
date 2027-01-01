@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, MoreHorizontal, Plus } from "lucide-react"
 import { AuthGuard } from "@/components/auth/auth-guard"
 import { BillDialog, CustomerDialog, PaymentDialog } from "@/components/trips/customer-dialogs"
@@ -11,19 +11,21 @@ import { ExpensesView } from "@/components/trips/expenses-view"
 import { LinkView } from "@/components/trips/link-view"
 import { OrdersView } from "@/components/trips/orders-view"
 import { ProductDialog, type PhotoChange } from "@/components/trips/product-dialog"
+import { SameCustomerDialog } from "@/components/trips/same-customer-dialog"
 import { LoadState, TripsShell } from "@/components/trips/shell"
 import { ShoppingView } from "@/components/trips/shopping-view"
 import { TripDialog } from "@/components/trips/trip-dialog"
 import { TripFigures } from "@/components/trips/trip-figures"
 import { phoneOf, useBillSettings, useJastip, useOrderForm, usePhotos, useSaver } from "@/components/trips/use-jastip"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { formatDate } from "@/components/uangkuh/shared"
 import { uangkuhTheme } from "@/components/uangkuh/theme"
 import theme from "@/components/uangkuh/uangkuh.module.css"
 import {
-  acceptRequest, addPayment, deleteExpense, deletePayment, deletePhoto, deleteProduct, deleteTrip, markUnpaid, removeRequest, saveBillSettings, saveCustomer, saveExpense,
-  saveOrderForm, savePhoto, saveProduct, saveTrip, setBought, setCurrentTrip, type ProductInput,
+  acceptRequest, addPayment, deleteExpense, deletePayment, deletePhoto, deleteProduct, deleteTrip, isSameNameOnly, markUnpaid, removeAllRequests, removeRequest, replaceOrderForm, saveBillSettings, saveCustomer, saveExpense,
+  saveOrderForm, savePhoto, saveProduct, saveTrip, setBought, setCurrentTrip, type Customer, type OrderRequest, type ProductInput,
 } from "@/lib/jastip-data"
 import { plural } from "@/lib/plural"
 import { customerBalances, customerKey, formatMoney, tripSummary, type CustomerBalance, type Product, type TripExpense } from "@/lib/trip-money"
@@ -38,11 +40,13 @@ type Panel =
   | { type: "customer"; name: string }
   | { type: "payment"; customer: CustomerBalance }
   | { type: "bill"; customer: CustomerBalance }
+  | { type: "same"; request: OrderRequest }
 
 function TripContent() {
-  const { id } = useParams<{ id: string }>()
+  const id = useSearchParams().get("id") ?? ""
   const router = useRouter()
   const save = useSaver()
+  const { toast } = useToast()
   const jastip = useJastip()
   const photos = usePhotos(id)
   const settings = useBillSettings()
@@ -90,7 +94,29 @@ function TripContent() {
     if (!addAnother) close()
   }
 
+  // Menyentuh data bersama di server, jadi tidak bisa ditunda seperti penyimpanan lain
+  const online = (action: string) => {
+    if (navigator.onLine) return true
+    toast({ title: "You are offline", description: `Connect to the internet to ${action}.`, variant: "destructive" })
+    return false
+  }
+
+  const accept = (request: OrderRequest, customer: Customer) => {
+    close()
+    save(acceptRequest({ ...trip, usualRate: lastRate }, request, customer).then((accepted) => {
+      toast({ title: accepted ? `${request.itemName} added to the trip` : "This request was already handled on another device" })
+    }))
+  }
+
+  const review = (request: OrderRequest) => {
+    if (!online("add this request")) return
+    const phone = phoneOf(jastip.customers, request.customerName)
+    if (isSameNameOnly(customerNames, phone, request)) return setPanel({ type: "same", request })
+    accept(request, { name: request.customerName, phone })
+  }
+
   const removeTrip = async () => {
+    if (!online("delete this trip")) return
     if (!confirm(`Delete "${trip.name}"? This also deletes its ${plural(products.length, "product")}, ${plural(payments.length, "payment")} and ${plural(expenses.length, "expense")}. This can’t be undone.`)) return
     close()
     setDeleting(true)
@@ -157,8 +183,10 @@ function TripContent() {
           requests={requests}
           sellerName={settings.sellerName}
           onSave={(input, message) => save(saveOrderForm(trip, input).saved, message)}
-          onAccept={(request) => save(acceptRequest({ ...trip, usualRate: lastRate }, request, phoneOf(jastip.customers, request.customerName)), `${request.itemName} added to the trip`)}
-          onRemove={(request) => { if (confirm(`Remove the request for "${request.itemName}" from ${request.customerName}?`)) save(removeRequest(trip.orderFormId, request.id), "Request removed") }}
+          onAccept={review}
+          onRemove={(request) => { if (online("remove this request") && confirm(`Remove the request for "${request.itemName}" from ${request.customerName}?`)) save(removeRequest(trip.orderFormId, request.id), "Request removed") }}
+          onRemoveAll={() => { if (online("remove the requests") && confirm(`Remove all ${plural(requests.length, "request")}? This can’t be undone.`)) save(removeAllRequests(trip.orderFormId), "Requests removed") }}
+          onReplace={(input) => { if (online("create a new link") && confirm(`Create a new link? The old link stops working${requests.length ? ` and its ${plural(requests.length, "request")} will be deleted` : ""}.`)) save(replaceOrderForm(trip, input), "New order link created") }}
         />
       )}
 
@@ -184,6 +212,15 @@ function TripContent() {
           onClose={close}
         />
       )}
+      {panel?.type === "same" && (
+        <SameCustomerDialog
+          request={panel.request}
+          knownPhone={phoneOf(jastip.customers, panel.request.customerName)}
+          onSame={() => accept(panel.request, { name: panel.request.customerName, phone: phoneOf(jastip.customers, panel.request.customerName) })}
+          onOther={(name) => accept(panel.request, { name, phone: phoneOf(jastip.customers, name) })}
+          onClose={close}
+        />
+      )}
       {panel?.type === "expense" && (
         <ExpenseDialog
           trip={trip}
@@ -202,5 +239,5 @@ function TripContent() {
 }
 
 export default function TripPage() {
-  return <AuthGuard><TripContent /></AuthGuard>
+  return <AuthGuard><Suspense fallback={null}><TripContent /></Suspense></AuthGuard>
 }

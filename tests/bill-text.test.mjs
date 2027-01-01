@@ -31,3 +31,13 @@ test("empty seller and payment details leave no gaps", () => {
   assert.match(text, /Thank you$/)
   assert.doesNotMatch(text, /\n{3}/)
 })
+
+test("a product without a price is never called paid", () => {
+  const products = [{ itemName: "Bag", sellingPrice: 100000 }, { itemName: "Tas", sellingPrice: 0 }]
+  const some = plain(billText({ ...base, products, total: 100000, paid: 100000, due: 0, language: "en" }))
+  assert.match(some, /2\. Tas: price to follow/)
+  assert.doesNotMatch(some, /Paid in full|Rp 0/)
+  const none = plain(billText({ ...base, products: products.slice(1), total: 0, paid: 0, due: 0, language: "id" }))
+  assert.match(none, /1\. Tas: harga menyusul/)
+  assert.doesNotMatch(none, /Lunas|Total|Rp 0/)
+})

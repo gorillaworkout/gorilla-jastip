@@ -28,11 +28,14 @@ test("the Excel file has every record with trip names and readable labels", asyn
     "workspaces/ana/incomes": { i: { periodId: "t", date: day("2026-01-03"), customerName: "Ana", incomeAmount: 700 } },
     "workspaces/ana/customers": { c: { name: "Dewi", phone: "0812" } },
     "financeUsers/ana/transactions": { m: { kind: "expense", amount: 25000, date: "2026-01-04", category: "Makan", note: "kopi", wallet: "Tunai" } },
+    "financeUsers/ana/debts": { d: { person: "Budi", direction: "lent", amount: 50000, paid: 20000, date: "2026-01-01" } },
+    "financeUsers/ana/wallets": { w: { name: "Tunai", base: 1000, since: "2026-01-01" } },
   })
   const sheets = account.exportSheets(await account.loadAccount("ana"))
   const rows = Object.fromEntries(sheets.map((s) => [s.sheet, s.data.map((row) => row.map((cell) => cell?.value ?? cell))]))
-  assert.deepEqual(Object.keys(rows), ["Trips", "Products", "Payments", "Trip expenses", "Old income", "Customers", "Uangkuh"])
   const read = (sheet, header) => rows[sheet][1][rows[sheet][0].indexOf(header)]
+  assert.deepEqual(Object.keys(rows), ["Trips", "Products", "Payments", "Trip expenses", "Old income", "Customers", "Uangkuh", "Wallets", "Debts"])
+  assert.deepEqual([read("Debts", "Type"), read("Debts", "Paid back (Rp)"), read("Wallets", "Wallet")], ["They owe me", 20000, "Cash"])
   assert.deepEqual([read("Products", "Trip"), read("Products", "Product"), read("Products", "Profit (Rp)")], ["Tokyo", "=1+1", 4000])
   assert.equal(read("Payments", "Trip"), "Deleted trip")
   assert.deepEqual([read("Trip expenses", "Category"), read("Uangkuh", "Category"), read("Uangkuh", "Wallet")], ["Food", "Food", "Cash"])

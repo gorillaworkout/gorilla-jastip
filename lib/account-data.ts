@@ -16,9 +16,9 @@ const rows = async (source: Parameters<typeof getDocsFromServer>[0]): Promise<Ro
   (await getDocsFromServer(source)).docs.map((item) => ({ id: item.id, data: item.data() as Raw }))
 
 export async function loadAccount(uid: string) {
-  const [trips, products, payments, expenses, incomes, customers, transactions] = await Promise.all([
+  const [trips, products, payments, expenses, incomes, customers, transactions, categories, budgets, wallets, recurring, goals, debts] = await Promise.all([
     ...(["periods", "periodItems", "payments", "expenses", "incomes", "customers"] as const).map((name) => rows(workspaceCollection(name))),
-    rows(collection(db!, "financeUsers", uid, "transactions")),
+    ...["transactions", "categories", "budgets", "wallets", "recurring", "goals", "debts"].map((name) => rows(collection(db!, "financeUsers", uid, name))),
   ])
   return {
     trips: trips.map(({ id, data }) => toTrip(id, data)),
@@ -28,6 +28,7 @@ export async function loadAccount(uid: string) {
     incomes,
     customers: customers.map(({ id, data }) => toCustomer(id, data)),
     transactions: transactions.map(({ data }) => data),
+    plans: { categories, budgets, wallets, recurring, goals, debts },
   }
 }
 
@@ -35,6 +36,8 @@ export type Account = Awaited<ReturnType<typeof loadAccount>>
 type Value = string | number | undefined
 
 const text = (value: unknown) => (value === undefined || value === null ? "" : String(value))
+
+const kindName = (kind: unknown) => ({ expense: "Out", income: "In", transfer: "Transfer" })[kind as string] ?? text(kind)
 
 export function exportSheets(account: Account) {
   const names = new Map(account.trips.map((trip) => [trip.id, trip.name]))
@@ -60,7 +63,15 @@ export function exportSheets(account: Account) {
       account.incomes.map(({ data }) => [tripName(text(data.periodId)), data.date?.toDate?.().toISOString().slice(0, 10) ?? "", text(data.customerName), Number(data.incomeAmount) || 0, text(data.notes)])),
     sheet("Customers", [["Customer", 24], ["WhatsApp number", 20]], account.customers.map((c) => [c.name, c.phone])),
     sheet("Uangkuh", [["Date", 12], ["Type", 10], ["Amount (Rp)", 14], ["Category", 18], ["Note", 34], ["Wallet", 12], ["To wallet", 12]],
-      [...account.transactions].sort((a, b) => text(a.date).localeCompare(text(b.date))).map((t) => [text(t.date), { expense: "Out", income: "In", transfer: "Transfer" }[t.kind as string] ?? text(t.kind), Number(t.amount) || 0, categoryLabel(text(t.category)), text(t.note), walletName(text(t.wallet)), walletName(text(t.walletTo))])),
+      [...account.transactions].sort((a, b) => text(a.date).localeCompare(text(b.date))).map((t) => [text(t.date), kindName(t.kind), Number(t.amount) || 0, categoryLabel(text(t.category)), text(t.note), walletName(text(t.wallet)), walletName(text(t.walletTo))])),
+    sheet("Budgets", [["Category", 20], ["Limit per month (Rp)", 20]], account.plans.budgets.map(({ data }) => [categoryLabel(text(data.category)), Number(data.amount) || 0])),
+    sheet("Wallets", [["Wallet", 16], ["Balance at start (Rp)", 20], ["Start date", 12]], account.plans.wallets.map(({ data }) => [walletName(text(data.name)), Number(data.base) || 0, text(data.since)])),
+    sheet("Recurring", [["Name", 30], ["Type", 10], ["Amount (Rp)", 14], ["Category", 18], ["Day of month", 14], ["Starts", 12], ["Wallet", 12], ["To wallet", 12]],
+      account.plans.recurring.map(({ data }) => [text(data.note), kindName(data.kind), Number(data.amount) || 0, categoryLabel(text(data.category)), Number(data.day) || "", text(data.start), walletName(text(data.wallet)), walletName(text(data.walletTo))])),
+    sheet("Savings goals", [["Goal", 28], ["Target (Rp)", 14], ["Saved (Rp)", 14], ["Deadline", 12]], account.plans.goals.map(({ data }) => [text(data.name), Number(data.target) || 0, Number(data.saved) || 0, text(data.deadline)])),
+    sheet("Debts", [["Person", 24], ["Type", 14], ["Amount (Rp)", 14], ["Paid back (Rp)", 14], ["Date", 12], ["Due", 12], ["Note", 30]],
+      account.plans.debts.map(({ data }) => [text(data.person), data.direction === "lent" ? "They owe me" : "I owe them", Number(data.amount) || 0, Number(data.paid) || 0, text(data.date), text(data.due), text(data.note)])),
+    sheet("Categories", [["Category", 24], ["Group", 18]], account.plans.categories.map(({ data }) => [categoryLabel(text(data.name)), categoryLabel(text(data.group))])),
   ]
   return sheets.filter((item, index) => index === 0 || item.data.length > 1)
 }

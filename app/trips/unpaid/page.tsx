@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import theme from "@/components/uangkuh/uangkuh.module.css"
 import { addPayment, saveBillSettings } from "@/lib/jastip-data"
 import { plural } from "@/lib/plural"
+import { tripLink } from "@/lib/trip-link"
 import { formatMoney, unpaidBills, type UnpaidBill } from "@/lib/trip-money"
 
 function UnpaidContent() {
@@ -41,7 +42,7 @@ function UnpaidContent() {
                 <ul>
                   {person.bills.map((bill) => (
                     <li key={bill.trip.id} className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <Link href={`/trips/${bill.trip.id}`} className="min-w-[10rem] flex-1 rounded text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link href={tripLink(bill.trip.id)} className="min-w-[10rem] flex-1 rounded text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                         {bill.trip.name} <strong className="font-semibold text-[color:var(--near)]">{formatMoney(Math.round(bill.customer.due))}</strong>
                       </Link>
                       <span className="flex gap-2">

@@ -93,9 +93,10 @@ const readings = (text: string) => {
 }
 
 export function parseAmount(text: string, code: CurrencyCode): number {
-  if (CURRENCIES[code].decimals === 0) return positive(Number(text.includes("-") ? 0 : text.replace(/\D/g, "")))
   const { grouped, decimal, ambiguous } = readings(text)
-  return positive(ambiguous ? grouped : decimal)
+  // "0.500" pasti setengah, bukan lima ratus
+  const value = ambiguous && !/^\D*0[.,]/.test(text) ? grouped : decimal
+  return positive(CURRENCIES[code].decimals === 0 ? Math.round(value) : value)
 }
 
 const distance = (value: number, code: CurrencyCode) => (value > 0 ? Math.abs(Math.log(value / CURRENCIES[code].typical)) : Infinity)

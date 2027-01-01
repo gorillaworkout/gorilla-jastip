@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { db } from "@/lib/firebase"
 import { billSettingsDoc, toBillSettings, toCustomer, toExpense, toPayment, toProduct, toTrip, watchOrderForm, type BillSettings, type Customer, type OrderForm, type OrderRequest } from "@/lib/jastip-data"
+import { listIsReady } from "@/lib/list-ready"
 import { customerKey, type Payment, type Product, type Trip, type TripExpense } from "@/lib/trip-money"
 import { workspaceCollection } from "@/lib/workspace"
 
@@ -40,6 +41,13 @@ export function useJastip() {
   useEffect(() => {
     if (!uid || !db) return
     setFailed(false)
+    const latest: Partial<Record<keyof Jastip, { fromCache: boolean; empty: boolean }>> = {}
+    let waited = false
+    const check = (name: keyof Jastip) => {
+      const seen = latest[name]
+      if (seen && listIsReady(name, seen, { online: navigator.onLine, waited })) setReady((current) => (current[name] ? current : { ...current, [name]: true }))
+    }
+    const timer = setTimeout(() => { waited = true; LIST_NAMES.forEach(check) }, 4000)
     const stops = LIST_NAMES.map((name) => {
       const [source, map] = SOURCES[name]
       return onSnapshot(
@@ -47,8 +55,8 @@ export function useJastip() {
         { includeMetadataChanges: true },
         (snapshot) => {
           setData((current) => ({ ...current, [name]: snapshot.docs.map((item) => map(item.id, item.data({ serverTimestamps: "estimate" }))) }))
-          // Cache kosong belum berarti datanya kosong; tunggu server kecuali sedang offline
-          if (!snapshot.metadata.fromCache || !snapshot.empty || !navigator.onLine) setReady((current) => (current[name] ? current : { ...current, [name]: true }))
+          latest[name] = { fromCache: snapshot.metadata.fromCache, empty: snapshot.empty }
+          check(name)
         },
         (error) => {
           console.error(`Could not load ${source}:`, error)
@@ -56,7 +64,7 @@ export function useJastip() {
         },
       )
     })
-    return () => stops.forEach((stop) => stop())
+    return () => { clearTimeout(timer); stops.forEach((stop) => stop()) }
   }, [uid])
 
   return { ...data, loading: !LIST_NAMES.every((name) => ready[name]), failed }

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { formatDate, money } from "@/components/uangkuh/shared"
 import { useAuth } from "@/contexts/auth-context"
 import { plural } from "@/lib/plural"
+import { tripLink } from "@/lib/trip-link"
 import { currentTrip, formatMoney, tripSummary, unpaidBills } from "@/lib/trip-money"
 import { trackUsage } from "@/lib/usage"
 
@@ -55,7 +56,7 @@ function DashboardContent() {
                   <h2 id="current-trip" className="break-words text-xl font-semibold">{trip.name}</h2>
                   <p className="text-sm text-muted-foreground">{formatDate(trip.startDate, { day: "numeric", month: "short" })} to {formatDate(trip.endDate, { day: "numeric", month: "short", year: "numeric" })}, {plural(summary.products, "product")}</p>
                 </div>
-                <Button asChild className="h-11 px-5"><Link href={`/trips/${trip.id}`}>Open trip</Link></Button>
+                <Button asChild className="h-11 px-5"><Link href={tripLink(trip.id)}>Open trip</Link></Button>
               </div>
               <TripFigures summary={summary} />
             </section>
@@ -70,8 +71,8 @@ function DashboardContent() {
           <section aria-labelledby="next-steps" className="mt-10">
             <h2 id="next-steps" className="text-lg font-semibold">What’s next</h2>
             <ul className="mt-1 divide-y">
-              {trip && requests.length > 0 && <Row href={`/trips/${trip.id}?view=link`}>{plural(requests.length, "order request")} to check</Row>}
-              {trip && summary.toBuy > 0 && <Row href={`/trips/${trip.id}?view=shopping`}>{plural(summary.toBuy, "product")} to buy</Row>}
+              {trip && requests.length > 0 && <Row href={tripLink(trip.id, "link")}>{plural(requests.length, "order request")} to check</Row>}
+              {trip && summary.toBuy > 0 && <Row href={tripLink(trip.id, "shopping")}>{plural(summary.toBuy, "product")} to buy</Row>}
               {people.length > 0 && <Row href="/trips/unpaid">{plural(people.length, "customer")} still {people.length === 1 ? "owes" : "owe"} you <strong className="font-semibold text-[color:var(--near)]">{formatMoney(Math.round(due))}</strong></Row>}
               <Row href="/uangkuh">
                 {monthMoney && (monthMoney.income > 0 || monthMoney.expense > 0)

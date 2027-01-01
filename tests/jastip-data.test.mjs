@@ -21,6 +21,9 @@ const setup = async (data = {}) => {
     getDocs: async (q) => ({ docs: Object.entries(store[q.name] ?? {}).filter(([, v]) => !q.w || v[q.w.field] === q.w.value).map(([id, v]) => ({ id, ref: ref(q.name, id), data: () => v })) }),
     writeBatch: () => { const jobs = []; const add = (kind) => (...a) => jobs.push(() => apply[kind](...a)); return { set: add("set"), update: add("update"), delete: add("delete"), commit: async () => { calls.commits++; jobs.forEach((job) => job()) } } },
     setDoc: async (...a) => apply.set(...a), updateDoc: async (...a) => apply.update(...a), deleteDoc: async (...a) => apply.delete(...a),
+    getDocsFromServer: (q) => fakes.getDocs(q),
+    getDoc: async (r) => ({ exists: () => Boolean(store[r.name]?.[r.id]) }),
+    runTransaction: async (_db, run) => { const jobs = []; const add = (kind) => (...a) => jobs.push(() => apply[kind](...a)); const result = await run({ get: async (r) => ({ exists: () => Boolean(store[r.name]?.[r.id]), data: () => store[r.name]?.[r.id] }), set: add("set"), update: add("update"), delete: add("delete") }); jobs.forEach((job) => job()); return result },
     increment: (n) => ({ increment: n }), serverTimestamp: () => "now", trackUsage: () => { calls.usage++ },
   }
   return { store, calls, data: await loadTs("lib/jastip-data.ts", fakes) }
@@ -94,18 +97,79 @@ test("renaming a customer moves products, payments and phone in every trip", asy
   assert.deepEqual(store.customers, { "c-dewi%20s": { name: "Dewi S", phone: "0812" } })
 })
 
+const asked = { id: "r", customerName: "Dewi", phone: "0812 3456 7890", itemName: "Bag", quantity: 2, link: "https://a.jp", note: "Blue" }
+const withRequest = (extra = {}) => ({ orderForms: { f: { requestCount: 1 } }, "orderForms/f/requests": { r: {} }, ...extra })
+const tripF = { id: "t", orderFormId: "f", usualRate: 110 }
+
 test("an accepted request becomes a product to buy and leaves the list", async () => {
-  const { data, store } = await setup({ orderForms: { f: { requestCount: 1 } }, "orderForms/f/requests": { r: {} } })
-  await data.acceptRequest({ id: "t", orderFormId: "f", usualRate: 110 }, { id: "r", customerName: "Dewi", phone: "0812", itemName: "Bag", quantity: 2, link: "https://a.jp", note: "Blue" }, "")
+  const { data, store } = await setup(withRequest())
+  assert.equal(await data.acceptRequest(tripF, asked, { name: "Dewi", phone: "" }), true)
   const p = store.periodItems["request-r"]
   assert.deepEqual([p.customerName, p.itemName, p.isBought, p.sellingPrice, p.exchangeRate, p.notes], ["Dewi", "Bag × 2", false, 0, 110, "Blue\nhttps://a.jp"])
-  assert.deepEqual(store["orderForms/f/requests"], {})
-  assert.deepEqual(store.customers["c-dewi"], { name: "Dewi", phone: "0812" })
+  assert.deepEqual([store["orderForms/f/requests"], store.orderForms.f.requestCount], [{}, 0])
+  assert.deepEqual(store.customers["c-dewi"], { name: "Dewi", phone: "0812 3456 7890" })
 })
 
-test("an accepted request never replaces a phone number you already saved", async () => {
-  const { data, store } = await setup({ orderForms: { f: {} }, customers: { "c-dewi": { name: "Dewi", phone: "0899" } } })
-  await data.acceptRequest({ id: "t", orderFormId: "f", usualRate: 0 }, { id: "r", customerName: "Dewi", phone: "0812", itemName: "Bag", quantity: 1, link: "", note: "" }, "0899")
-  assert.equal(store.customers["c-dewi"].phone, "0899")
-  assert.equal(store.periodItems["request-r"].itemName, "Bag")
+test("a request handled on another device is not added or counted again", async () => {
+  const { data, store } = await setup({ orderForms: { f: { requestCount: 1 } }, periodItems: { "request-r": { sellingPrice: 500000, isBought: true } } })
+  assert.equal(await data.acceptRequest(tripF, asked, { name: "Dewi", phone: "" }), false)
+  assert.equal(await data.removeRequest("f", "r"), false)
+  assert.deepEqual([store.periodItems["request-r"].sellingPrice, store.orderForms.f.requestCount], [500000, 1])
+})
+
+test("a saved phone number stays, and a different one is kept in the note", async () => {
+  const { data, store } = await setup(withRequest({ customers: { "c-dewi": { name: "Dewi", phone: "0899 1111 2222" } } }))
+  await data.acceptRequest(tripF, asked, { name: "Dewi", phone: "0899 1111 2222" })
+  assert.equal(store.customers["c-dewi"].phone, "0899 1111 2222")
+  assert.match(store.periodItems["request-r"].notes, /WhatsApp: 0812 3456 7890/)
+})
+
+test("a request asks who it is only when the name is known with another number", async () => {
+  const { data } = await setup()
+  const match = (names, phone, r = asked) => data.isSameNameOnly(names, phone, r)
+  assert.equal(match([], ""), false)
+  assert.equal(match([" dewi "], "+62 812-3456-7890"), false)
+  assert.equal(match(["Dewi"], "0899 1111 2222"), true)
+  assert.equal(match(["Dewi"], ""), true)
+})
+
+test("all requests can be removed at once", async () => {
+  const { data, store } = await setup({ orderForms: { f: { requestCount: 3 } }, "orderForms/f/requests": { a: {}, b: {}, c: {} } })
+  await data.removeAllRequests("f")
+  assert.deepEqual([store["orderForms/f/requests"], store.orderForms.f.requestCount], [{}, { increment: -3 }])
+})
+
+test("a new link replaces the old one, which stops working", async () => {
+  const { data, store, calls } = await setup(withRequest({ periods: { t: { orderFormId: "f" } } }))
+  await data.replaceOrderForm({ id: "t", orderFormId: "f" }, { title: "T", note: "", sellerName: "", isOpen: true })
+  const id = store.periods.t.orderFormId
+  assert.notEqual(id, "f")
+  assert.equal(calls.commits, 1)
+  assert.deepEqual([Object.keys(store.orderForms), store.orderForms[id].isOpen, store["orderForms/f/requests"]], [[id], true, {}])
+})
+
+test("a trip whose order link is already gone can still be deleted", async () => {
+  const { data, store } = await setup({ periods: { t: { orderFormId: "f" } }, orderForms: {} })
+  await data.deleteTrip({ id: "t", orderFormId: "f" })
+  assert.deepEqual(store.periods, {})
+})
+
+test("deleting the link also clears it from the trip", async () => {
+  const { data, store } = await setup(withRequest({ periods: { t: { orderFormId: "f" } } }))
+  await data.deleteOrderForm("f", "t")
+  assert.deepEqual([store.orderForms, store.periods.t.orderFormId], [{}, ""])
+})
+
+test("renaming a trip renames its order page", async () => {
+  const { data, store } = await setup({ periods: { t: { orderFormId: "f" } }, orderForms: { f: { title: "Old" } } })
+  await data.saveTrip("t", { name: "New", startDate: "2027-01-01", endDate: "2027-01-02", currency: "JPY", usualRate: 0 }, [{ id: "t", isActive: true, orderFormId: "f" }]).saved
+  assert.equal(store.orderForms.f.title, "New")
+})
+
+test("joining two customers keeps the number that was saved", async () => {
+  const { data, store } = await setup({ customers: { "c-dewi": { name: "Dewi", phone: "0812" } } })
+  await data.saveCustomer("Dewi S", { name: "Dewi", phone: "" }, { products: [], payments: [], customers: [{ name: "Dewi", phone: "0812" }] })
+  assert.equal(store.customers["c-dewi"].phone, "0812")
+  await data.saveCustomer("Dewi", { name: "Dewi", phone: "" }, { products: [], payments: [], customers: [{ name: "Dewi", phone: "0812" }] })
+  assert.equal(store.customers["c-dewi"].phone, "")
 })

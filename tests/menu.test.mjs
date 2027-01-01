@@ -31,7 +31,7 @@ test("my site holds the public pages", async () => {
 })
 
 test("member pages need a login, not the owner role", async () => {
-  for (const page of ["dashboard", "trips", "trips/[id]", "trips/unpaid", "analytics", "uangkuh", "settings"]) {
+  for (const page of ["dashboard", "trips", "trips/view", "trips/unpaid", "analytics", "uangkuh", "settings"]) {
     const source = await read(`app/${page}/page.tsx`)
     assert.match(source, /<AuthGuard>/, page)
     assert.doesNotMatch(source, /AdminGuard/, page)

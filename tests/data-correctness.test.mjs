@@ -18,7 +18,7 @@ test("Uangkuh drafts allow category edits and destructive actions require confir
 })
 
 test("deleting a trip record always asks first", async () => {
-  const page = await source("app/trips/[id]/page.tsx")
+  const page = await source("app/trips/view/page.tsx")
   for (const call of ["deleteProduct(", "deleteExpense(", "deletePayment(", "removeRequest(", "await deleteTrip("]) {
     const at = page.indexOf(call, page.indexOf("function TripContent"))
     assert.ok(at > 0 && page.slice(at - 420, at).includes("confirm("), call)

@@ -71,7 +71,7 @@ export function DataCard() {
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg">Your data</CardTitle>
-        <CardDescription>Trips, customers, payments and Uangkuh in one Excel file.</CardDescription>
+        <CardDescription>Trips, customers, payments and Uangkuh in one Excel file. Product photos are not included.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">

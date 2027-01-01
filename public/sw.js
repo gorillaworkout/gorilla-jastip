@@ -6,6 +6,7 @@
 const VERSION = "v3";
 const STATIC_CACHE = `jastipdigw-static-${VERSION}`;
 const RUNTIME_CACHE = `jastipdigw-runtime-${VERSION}`;
+const TRIP_PAGE = "/trips/view";
 const PRECACHE = [
   "/offline.html",
   "/site.webmanifest",
@@ -78,17 +79,22 @@ self.addEventListener("fetch", (event) => {
 
   // Navigasi & muatan halaman: network dulu, cache saat offline,
   // halaman offline bila halaman itu belum pernah dibuka.
+  // Semua trip memakai satu halaman, jadi cukup disimpan sekali tanpa ?id=.
+  // Muatan RSC tidak disimpan di kunci itu; saat gagal, Next memuat halamannya utuh.
+  const isTripPage = url.pathname === TRIP_PAGE && !request.headers.get("RSC");
+  const key = isTripPage ? TRIP_PAGE : request;
   event.respondWith(
     fetch(request)
       .then((res) => {
-        if (res.ok) {
+        // Halaman login hasil pengalihan jangan tersimpan sebagai halaman lain
+        if (res.ok && !res.redirected) {
           const copy = res.clone();
-          caches.open(RUNTIME_CACHE).then((c) => c.put(request, copy));
+          caches.open(RUNTIME_CACHE).then((c) => c.put(key, copy));
         }
         return res;
       })
       .catch(() =>
-        caches.match(request).then((cached) => {
+        caches.match(key, { ignoreVary: isTripPage }).then((cached) => {
           if (cached) return cached;
           if (request.mode === "navigate") return caches.match("/offline.html");
           return new Response("Offline", { status: 503 });

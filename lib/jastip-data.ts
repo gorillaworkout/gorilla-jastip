@@ -1,6 +1,6 @@
-import { collection, deleteDoc, doc, getDocs, increment, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentReference } from "firebase/firestore"
+import { collection, deleteDoc, doc, getDoc, getDocsFromServer, increment, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch, type DocumentReference } from "firebase/firestore"
 import { auth, db } from "./firebase"
-import { customerKey, isCurrency, productCost, type CurrencyCode, type Payment, type Product, type Trip, type TripExpense } from "./trip-money"
+import { customerKey, isCurrency, productCost, whatsappNumber, type CurrencyCode, type Payment, type Product, type Trip, type TripExpense } from "./trip-money"
 import { trackUsage } from "./usage"
 import { workspaceCollection, workspaceDoc } from "./workspace"
 
@@ -93,12 +93,17 @@ export interface Saving { id: string; saved: Promise<void> }
 
 export type TripInput = Pick<Trip, "name" | "startDate" | "endDate" | "currency" | "usualRate">
 
-export function saveTrip(id: string | null, input: TripInput, trips: Pick<Trip, "id" | "isActive">[]): Saving {
+export function saveTrip(id: string | null, input: TripInput, trips: (Pick<Trip, "id" | "isActive"> & { orderFormId?: string })[]): Saving {
   const owner = uid()
   const fields = { name: input.name.trim(), startDate: fromDay(input.startDate), endDate: fromDay(input.endDate), currency: input.currency, usualRate: input.usualRate, updatedAt: serverTimestamp() }
-  if (id) return { id, saved: updateDoc(workspaceDoc("periods", id), fields) }
-  const ref = doc(workspaceCollection("periods"))
   const batch = writeBatch(db!)
+  if (id) {
+    batch.update(workspaceDoc("periods", id), fields)
+    const formId = trips.find((trip) => trip.id === id)?.orderFormId
+    if (formId) batch.update(formDoc(formId), { title: formTitle(fields.name) })
+    return { id, saved: batch.commit() }
+  }
+  const ref = doc(workspaceCollection("periods"))
   for (const trip of trips) if (trip.isActive) batch.update(workspaceDoc("periods", trip.id), { isActive: false })
   batch.set(ref, { ...fields, isActive: true, createdBy: owner, createdAt: serverTimestamp() })
   return { id: ref.id, saved: batch.commit().then(() => trackUsage(owner)) }
@@ -114,17 +119,25 @@ export function setCurrentTrip(id: string, trips: Pick<Trip, "id" | "isActive">[
 const formRequests = (formId: string) => collection(db!, "orderForms", formId, "requests")
 const formDoc = (formId: string) => doc(collection(db!, "orderForms"), formId)
 
-export async function deleteOrderForm(formId: string): Promise<void> {
-  const requests = await getDocs(formRequests(formId))
-  await deleteAll([...requests.docs.map((item) => item.ref), formDoc(formId)])
+export const formTitle = (tripName: string) => tripName.slice(0, 100)
+
+// Permintaan hanya bisa dibaca selama formulirnya ada, jadi semuanya dihapus dalam satu batch (paling banyak 200)
+export async function deleteOrderForm(formId: string, tripId?: string): Promise<void> {
+  if (!(await getDoc(formDoc(formId))).exists()) return
+  const requests = await getDocsFromServer(formRequests(formId))
+  const batch = writeBatch(db!)
+  for (const item of requests.docs) batch.delete(item.ref)
+  batch.delete(formDoc(formId))
+  if (tripId) batch.update(workspaceDoc("periods", tripId), { orderFormId: "" })
+  await batch.commit()
 }
 
 export async function deleteTrip(trip: Pick<Trip, "id" | "orderFormId">): Promise<void> {
   const owner = uid()
   const related = await Promise.all(
-    (["periodItems", "expenses", "incomes", "payments", "itemPhotos"] as const).map((name) => getDocs(query(workspaceCollection(name), where("periodId", "==", trip.id)))),
+    (["periodItems", "expenses", "incomes", "payments", "itemPhotos"] as const).map((name) => getDocsFromServer(query(workspaceCollection(name), where("periodId", "==", trip.id)))),
   )
-  if (trip.orderFormId) await deleteOrderForm(trip.orderFormId)
+  if (trip.orderFormId) await deleteOrderForm(trip.orderFormId, trip.id)
   // Trip terakhir, supaya bisa diulang kalau penghapusan terputus di tengah
   await deleteAll([...related.flatMap((snapshot) => snapshot.docs.map((item) => item.ref)), workspaceDoc("periods", trip.id)])
   trackUsage(owner)
@@ -194,12 +207,15 @@ export function saveExpense(id: string | null, tripId: string, input: ExpenseInp
 
 export const deleteExpense = (id: string) => deleteDoc(workspaceDoc("expenses", id))
 
-interface NamedRecords { products: Pick<Product, "id" | "customerName">[]; payments: Pick<Payment, "id" | "customerName">[] }
+interface NamedRecords { products: Pick<Product, "id" | "customerName">[]; payments: Pick<Payment, "id" | "customerName">[]; customers?: Customer[] }
 
 // Ganti nama berlaku di semua trip, karena pelanggan dikenali dari namanya
 export async function saveCustomer(oldName: string, customer: Customer, records: NamedRecords): Promise<void> {
   const name = customer.name.trim()
   const key = customerKey(oldName)
+  // Saat dua pelanggan digabung, nomor yang sudah tersimpan tidak tertimpa kosong
+  const joined = key !== customerKey(name) ? records.customers?.find((item) => customerKey(item.name) === customerKey(name)) : undefined
+  const phone = customer.phone.trim() || joined?.phone || ""
   const updates: [DocumentReference, Raw][] = []
   if (name !== oldName.trim()) {
     for (const item of records.products) if (customerKey(item.customerName) === key) updates.push([workspaceDoc("periodItems", item.id), { customerName: name }])
@@ -211,7 +227,7 @@ export async function saveCustomer(oldName: string, customer: Customer, records:
     for (const [ref, fields] of updates.slice(i, i + LIMIT)) batch.update(ref, fields)
     if (i === 0) {
       if (key !== customerKey(name)) batch.delete(customerDoc(oldName))
-      batch.set(customerDoc(name), { name, phone: customer.phone.trim() })
+      batch.set(customerDoc(name), { name, phone })
     }
     commits.push(batch.commit())
   }
@@ -234,11 +250,13 @@ export const toOrderRequest = (id: string, data: Raw): OrderRequest => ({
 
 export type OrderFormInput = Pick<OrderForm, "title" | "note" | "sellerName" | "isOpen">
 
+const newOrderForm = (input: OrderFormInput) => ({ ...input, ownerId: uid(), requestCount: 0, lastRequestId: "", createdAt: serverTimestamp() })
+
 export function saveOrderForm(trip: Pick<Trip, "id" | "orderFormId">, input: OrderFormInput): Saving {
   if (trip.orderFormId) return { id: trip.orderFormId, saved: updateDoc(formDoc(trip.orderFormId), { ...input }) }
   const ref = doc(collection(db!, "orderForms"))
   const batch = writeBatch(db!)
-  batch.set(ref, { ...input, ownerId: uid(), requestCount: 0, lastRequestId: "", createdAt: serverTimestamp() })
+  batch.set(ref, newOrderForm(input))
   batch.update(workspaceDoc("periods", trip.id), { orderFormId: ref.id })
   return { id: ref.id, saved: batch.commit() }
 }
@@ -256,30 +274,68 @@ export function watchOrderForm(formId: string, onForm: (form: OrderForm | null) 
   return () => { stopForm(); stopRequests?.() }
 }
 
-export function removeRequest(formId: string, requestId: string): Promise<void> {
-  const batch = writeBatch(db!)
-  batch.delete(doc(formRequests(formId), requestId))
-  batch.update(formDoc(formId), { requestCount: increment(-1) })
-  return batch.commit()
+// Lewat transaksi, supaya permintaan yang sudah ditangani di perangkat lain tidak diproses dua kali.
+// Hasilnya false kalau permintaannya sudah tidak ada.
+export function removeRequest(formId: string, requestId: string): Promise<boolean> {
+  return runTransaction(db!, async (tx) => {
+    const ref = doc(formRequests(formId), requestId)
+    if (!(await tx.get(ref)).exists()) return false
+    const count = number((await tx.get(formDoc(formId))).data()?.requestCount)
+    tx.delete(ref)
+    tx.update(formDoc(formId), { requestCount: Math.max(0, count - 1) })
+    return true
+  })
 }
 
-export function acceptRequest(trip: Pick<Trip, "id" | "orderFormId" | "usualRate">, request: OrderRequest, knownPhone: string): Promise<void> {
-  const owner = uid()
+export async function removeAllRequests(formId: string): Promise<void> {
+  const requests = await getDocsFromServer(formRequests(formId))
+  if (requests.docs.length === 0) return
   const batch = writeBatch(db!)
-  // ID tetap, supaya dua perangkat yang menerima permintaan sama tidak membuat dua produk
-  batch.set(workspaceDoc("periodItems", `request-${request.id}`), {
-    ...productFields(trip.id, {
-      customerName: request.customerName,
-      itemName: request.quantity > 1 ? `${request.itemName} × ${request.quantity}` : request.itemName,
-      itemPrice: 0, exchangeRate: trip.usualRate, extraCost: 0, sellingPrice: 0, isBought: false, shop: "",
-      notes: [request.note, request.link].filter(Boolean).join("\n"),
-    }),
-    ...newProduct(owner),
+  for (const item of requests.docs) batch.delete(item.ref)
+  batch.update(formDoc(formId), { requestCount: increment(-requests.docs.length) })
+  await batch.commit()
+}
+
+export async function replaceOrderForm(trip: Pick<Trip, "id" | "orderFormId">, input: OrderFormInput): Promise<void> {
+  const requests = await getDocsFromServer(formRequests(trip.orderFormId))
+  const ref = doc(collection(db!, "orderForms"))
+  const batch = writeBatch(db!)
+  for (const item of requests.docs) batch.delete(item.ref)
+  batch.delete(formDoc(trip.orderFormId))
+  batch.set(ref, newOrderForm(input))
+  batch.update(workspaceDoc("periods", trip.id), { orderFormId: ref.id })
+  await batch.commit()
+}
+
+const samePhone = (a: string, b: string) => Boolean(whatsappNumber(a)) && whatsappNumber(a) === whatsappNumber(b)
+
+// Nama sama belum tentu orang yang sama; nomornya yang memastikan
+export const isSameNameOnly = (names: string[], knownPhone: string, request: Pick<OrderRequest, "customerName" | "phone">) =>
+  names.some((name) => customerKey(name) === customerKey(request.customerName)) && !samePhone(knownPhone, request.phone)
+
+export async function acceptRequest(trip: Pick<Trip, "id" | "orderFormId" | "usualRate">, request: OrderRequest, customer: Customer): Promise<boolean> {
+  const owner = uid()
+  const otherPhone = customer.phone && request.phone && !samePhone(customer.phone, request.phone) ? `WhatsApp: ${request.phone}` : ""
+  const accepted = await runTransaction(db!, async (tx) => {
+    const ref = doc(formRequests(trip.orderFormId), request.id)
+    if (!(await tx.get(ref)).exists()) return false
+    const count = number((await tx.get(formDoc(trip.orderFormId))).data()?.requestCount)
+    tx.set(workspaceDoc("periodItems", `request-${request.id}`), {
+      ...productFields(trip.id, {
+        customerName: customer.name,
+        itemName: request.quantity > 1 ? `${request.itemName} × ${request.quantity}` : request.itemName,
+        itemPrice: 0, exchangeRate: trip.usualRate, extraCost: 0, sellingPrice: 0, isBought: false, shop: "",
+        notes: [request.note, request.link, otherPhone].filter(Boolean).join("\n"),
+      }),
+      ...newProduct(owner),
+    })
+    if (request.phone && !customer.phone) tx.set(customerDoc(customer.name), { name: customer.name.trim(), phone: request.phone })
+    tx.delete(ref)
+    tx.update(formDoc(trip.orderFormId), { requestCount: Math.max(0, count - 1) })
+    return true
   })
-  if (request.phone && !knownPhone) batch.set(customerDoc(request.customerName), { name: request.customerName.trim(), phone: request.phone })
-  batch.delete(doc(formRequests(trip.orderFormId), request.id))
-  batch.update(formDoc(trip.orderFormId), { requestCount: increment(-1) })
-  return batch.commit().then(() => trackUsage(owner))
+  if (accepted) trackUsage(owner)
+  return accepted
 }
 
 export type RequestInput = Omit<OrderRequest, "id" | "createdAt">

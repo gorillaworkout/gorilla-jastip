@@ -108,3 +108,10 @@ test("unpaid bills join one customer across trips, largest first", () => {
   const list = m.unpaidBills(trips, [product("Ana", 100, 0), product("ana", 50, 0, { tripId: "u" }), product("Budi", 500, 0), product("Citra", 70, 0)], [payment("Citra", 70)])
   assert.deepEqual(list.map((p) => [p.name, p.due, p.bills.map((b) => b.trip.id)]), [["Budi", 500, ["t"]], ["Ana", 150, ["t", "u"]]])
 })
+
+test("decimals are not read as thousands", () => {
+  assert.equal(m.parseAmount("12.5", "JPY"), 13)
+  assert.equal(m.parseAmount("1.250,50", "JPY"), 1251)
+  assert.equal(m.parseAmount("0.500", "USD"), 0.5)
+  assert.equal(m.parseAmount("1.250.000", "JPY"), 1250000)
+})

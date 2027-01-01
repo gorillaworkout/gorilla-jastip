@@ -3,7 +3,7 @@
 ## Goal
 One place to run a jastip trip, from the first order to the last payment, and a faster way to record daily spending. Works on a phone in a shop with a bad connection. All screen text in English.
 
-## Trips (`/trips`, `/trips/[id]`)
+## Trips (`/trips`, `/trips/view?id=`)
 Replaces Periods, Expenses and Income. `/periods`, `/pengeluaran` and `/pendapatan` redirect to `/trips`.
 
 - **Trip**: name, dates, currency (JPY when missing), usual exchange rate. A new trip becomes the current trip, so the dashboard never shows Rp 0 after the first product.

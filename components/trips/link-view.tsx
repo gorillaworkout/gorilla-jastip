@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { TextField } from "@/components/uangkuh/form-dialog"
-import type { OrderForm, OrderFormInput, OrderRequest } from "@/lib/jastip-data"
+import { formTitle, type OrderForm, type OrderFormInput, type OrderRequest } from "@/lib/jastip-data"
 import { plural } from "@/lib/plural"
 import type { Trip } from "@/lib/trip-money"
 
@@ -18,9 +18,11 @@ interface LinkViewProps {
   onSave: (input: OrderFormInput, message: string) => void
   onAccept: (request: OrderRequest) => void
   onRemove: (request: OrderRequest) => void
+  onRemoveAll: () => void
+  onReplace: (input: OrderFormInput) => void
 }
 
-export function LinkView({ trip, form, requests, sellerName, onSave, onAccept, onRemove }: LinkViewProps) {
+export function LinkView({ trip, form, requests, sellerName, onSave, onAccept, onRemove, onRemoveAll, onReplace }: LinkViewProps) {
   const [seller, setSeller] = useState(form?.sellerName ?? sellerName)
   const [note, setNote] = useState(form?.note ?? "")
   const [copied, setCopied] = useState(false)
@@ -36,7 +38,7 @@ export function LinkView({ trip, form, requests, sellerName, onSave, onAccept, o
   if (trip.orderFormId && !form) return <p role="status" className="py-10 text-muted-foreground">Loading the order link…</p>
 
   const url = form ? `${window.location.origin}/order/${form.id}` : ""
-  const input = (isOpen: boolean): OrderFormInput => ({ title: trip.name.slice(0, 100), sellerName: seller.trim(), note: note.trim(), isOpen })
+  const input = (isOpen: boolean): OrderFormInput => ({ title: formTitle(trip.name), sellerName: seller.trim(), note: note.trim(), isOpen })
   const changed = form && (seller.trim() !== form.sellerName || note.trim() !== form.note)
   const copy = async () => {
     try {
@@ -68,6 +70,7 @@ export function LinkView({ trip, form, requests, sellerName, onSave, onAccept, o
               </li>
             ))}
           </ul>
+          {requests.length > 1 && <Button variant="ghost" className="-ml-4 h-11 text-[color:var(--out)]" onClick={onRemoveAll}>Remove all requests</Button>}
         </section>
       )}
 
@@ -94,6 +97,7 @@ export function LinkView({ trip, form, requests, sellerName, onSave, onAccept, o
             {!form && <Button className="h-11" onClick={() => onSave(input(true), "Order link created")}>Create order link</Button>}
             {form && <Button variant={changed ? "default" : "outline"} className="h-11" disabled={!changed} onClick={() => onSave(input(form.isOpen), "Order link saved")}>Save changes</Button>}
             {form && <Button variant="outline" className="h-11" onClick={() => onSave(input(!form.isOpen), form.isOpen ? "Order link closed" : "Order link opened")}>{form.isOpen ? "Close orders" : "Open orders again"}</Button>}
+            {form && <Button variant="ghost" className="h-11" onClick={() => onReplace(input(true))}>Create a new link</Button>}
           </div>
         </div>
       </section>

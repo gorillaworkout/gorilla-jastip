@@ -32,3 +32,10 @@ test("a number that belongs to the name is not the amount", () => {
 test("a line without a usable amount gives nothing", () => {
   for (const text of ["", "1m", "kopi", "kopi 0", "kopi 99999999999999jt"]) assert.equal(parse(text), null, text)
 })
+
+test("phone numbers and punctuation do not confuse the amount", () => {
+  assert.equal(parse("transfer 20.000 081234567890").amount, 20000)
+  assert.equal(parse("bensin 1.500rb").amount, 1500000)
+  assert.equal(parse("makan 25k.").amount, 25000)
+  assert.equal(parse("makan 25k, bca").wallet, "BCA")
+})

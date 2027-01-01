@@ -22,7 +22,8 @@ service cloud.firestore {
         && request.resource.data.lastActiveAt == request.time
         && request.resource.data.tripCount is int && request.resource.data.tripCount >= 0
         && request.resource.data.productCount is int && request.resource.data.productCount >= 0;
-      allow delete: if request.auth != null && request.auth.uid == userId && resource.data.role != "admin";
+      allow delete: if request.auth != null && request.auth.uid == userId
+        && (resource == null || resource.data.role != "admin");
     }
 
     // Data jastip tiap akun. Admin sengaja tidak bisa membaca milik orang lain.
